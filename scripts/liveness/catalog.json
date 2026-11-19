@@ -3095,66 +3095,66 @@
     {
       "file": "src/browser/page-site-tools.mjs",
       "contract": "browser",
-      "sha256": "b207d24c56c3cd97e7c2e1e90aff01ef0beeefd96929e629d7a472f974bb4a24",
+      "sha256": "99f1d6327db43632b0c07219a12560534f76e0aad141caedb4b2448a4b7528ac",
       "kind": "javascript",
       "sites": [
         {
           "id": "siteToolOperation:await:call.done.catch():1",
-          "line": 24,
+          "line": 26,
           "kind": "await",
           "callee": "call.done.catch()"
         },
         {
           "id": "siteToolOperation:await:context.getTools():1",
-          "line": 28,
+          "line": 30,
           "kind": "await",
           "callee": "context.getTools()"
         },
         {
           "id": "siteToolOperation:handoff:Promise.resolve().then:1",
-          "line": 42,
+          "line": 44,
           "kind": "handoff",
           "callee": "Promise.resolve().then"
         },
         {
           "id": "siteToolOperation:await:done:1",
-          "line": 44,
+          "line": 46,
           "kind": "await",
           "callee": "done"
         },
         {
           "id": "list:await:readPolicy():1",
-          "line": 64,
+          "line": 66,
           "kind": "await",
           "callee": "readPolicy()"
         },
         {
           "id": "list:await:run():1",
-          "line": 65,
+          "line": 67,
           "kind": "await",
           "callee": "run()"
         },
         {
           "id": "invoke:await:list():1",
-          "line": 90,
+          "line": 92,
           "kind": "await",
           "callee": "list()"
         },
         {
           "id": "invoke:await:run():1",
-          "line": 95,
+          "line": 98,
           "kind": "await",
           "callee": "run()"
         },
         {
           "id": "invoke:await:stopping.catch():1",
-          "line": 105,
+          "line": 108,
           "kind": "await",
           "callee": "stopping.catch()"
         },
         {
           "id": "cancel:await:run():1",
-          "line": 115,
+          "line": 118,
           "kind": "await",
           "callee": "run()"
         }
