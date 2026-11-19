@@ -56,10 +56,10 @@ export async function verifyWebPackage(archive, directory = root) {
     sources.push(packed.toString('utf8'));
     summaries.push({ file, bytes: packed.length, sha256: sha256(packed) });
   }
-  for (const marker of ['managedHeadless', 'browserUnavailableMessage', 'This web page has no desktop adapter for the embedded browser', 'Start a separate headless browser on the DSH server machine']) {
+  for (const marker of ['managedHeadless', 'managedFallbackHelp', 'Built-in browser for AI', 'Start a separate headless browser on the DSH server machine']) {
     assert(sources.some(source => source.includes(marker)), `Packed frontend is missing web fix marker ${marker}`);
   }
-  for (const file of ['src/runtime.mjs', 'src/dsh/runtime.mjs', 'src/dsh/browser-host.mjs', 'src/dsh/config.mjs', 'src/dsh/index.mjs']) {
+  for (const file of ['src/runtime.mjs', 'src/browser/resources.mjs', 'src/dsh/runtime.mjs', 'src/dsh/shared.mjs', 'src/dsh/computer-repl.mjs', 'src/dsh/browser-host.mjs', 'src/dsh/config.mjs', 'src/dsh/index.mjs']) {
     assert.equal(sha256(read(file)), sha256(await readFile(resolve(directory, file))), `Packed server differs from source: ${file}`);
   }
   return { package: `${metadata.name}@${metadata.version}`, members: names.length, frontend: summaries };

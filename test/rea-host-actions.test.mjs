@@ -28,6 +28,13 @@ test('links retain their chat, honor local/external preferences and expose real 
     browser: { available: false }, openExternal: async () => { throw Error('open failed'); } });
   await assert.rejects(unavailable.open({ href: 'https://example.test/' }), /open failed/);
   await assert.rejects(unavailable.open({ href: 'https://example.test/', openTarget: 'in-app-browser' }), /built-in browser is unavailable/);
+  const stock = createNavigationHost({ settings: { readAll: async () => ({ values: { 'open-link-in-target-preference': 'in-app-browser' } }) },
+    currentSession: () => 's', browser: { available: false },
+    openNativeTab: (...args) => { calls.push(['native', ...args]); return true; }, openExternal: url => calls.push(['external', url]) });
+  await stock.open({ href: 'https://example.test/', disposition: 'background-tab' });
+  assert.deepEqual(calls.at(-1), ['native', 's', 'https://example.test/', false]);
+  await stock.open({ href: 'https://example.test/', presentationIntent: 'new-window' });
+  assert.deepEqual(calls.at(-1), ['external', 'https://example.test/']);
 });
 
 test('a disposed navigation cannot open a tab after settings finish loading', async () => {

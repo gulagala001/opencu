@@ -21,7 +21,10 @@ export function desktopBrowserHost() {
   const desktop = globalThis.dshDesktop?.browser;
   if (!desktop) return undefined;
   if (desktop.openCU?.revision !== 2 || desktop.openCU.hostVersion !== build.version) {
-    throw new DesktopBrowserCompatibilityError(`OpenCU ${build.version} requires the matching desktop host adapter (revision 2)`);
+    const detected = desktop.openCU
+      ? `Desktop adapter reported DSH ${desktop.openCU.hostVersion ?? 'unknown'}, revision ${desktop.openCU.revision ?? 'unknown'}.`
+      : 'The desktop browser did not report an OpenCU adapter.';
+    throw new DesktopBrowserCompatibilityError(`OpenCU requires the matching desktop host adapter for DSH ${build.version} (revision 2). ${detected}`);
   }
   for (const name of ['artifactDocuments', 'tabCloseGuards', 'browserSurfaces', 'presentationSessions', 'presentationHitRegions', 'backgroundInput', 'structuredErrors', 'initialNavigation', 'frameInputMonitoring']) {
     if (!desktop.openCU.capabilities?.includes(name)) throw new DesktopBrowserCompatibilityError(`OpenCU requires the updated matching desktop adapter: ${name}`);

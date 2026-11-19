@@ -13,7 +13,7 @@ const empty = () => ({});
  * are synthetic. Effects are recorded, not run: no browser, DOM, IPC or grant.
  */
 export async function approvalFeedbackFixture(options = {}) {
-  const calls = [], notices = [], scopeLookups = [], inputScopes = [], effects = [];
+  const calls = [], notices = [], scopeLookups = [], inputScopes = [], effects = [], browserTabs = [];
   const scopes = new Map(['A', 'B'].map(id => [id, { id }]));
   let activeSession = 'A', activeReads = 0;
   const context = vm.createContext({ URL, ...options.globals });
@@ -27,7 +27,11 @@ export async function approvalFeedbackFixture(options = {}) {
     },
   };
   const ctx = {
-    effect(_run, label) { effects.push(label); },
+    effect(run, label) {
+      effects.push(label);
+      if (label === 'opencu: browser presentation') return run();
+    },
+    sidebarRightTabs: { register: tab => browserTabs.push(tab) },
     inject: noop,
     uiSession: {registerPendingInteraction: () => () => noop},
     slots: {inject: noop},
@@ -60,7 +64,7 @@ export async function approvalFeedbackFixture(options = {}) {
     './browser-transport.mjs': { createBrowserTransport: () => ({ setSessionOwner: noop }) },
     './rea-browser-host.mjs': { createReaBrowserHost: () => ({ service: { available: false } }) },
     './browser-surfaces.mjs': { createBrowserSurfaces: () => {
-      if (options.realClient) return { service: { available: false } };
+      if (options.realClient) return { service: { available: options.browserAvailable === true } };
       throw new Error('unexpected desktop mount');
     } },
     './rea-root.jsx': { initializeRea: noop },
@@ -162,7 +166,7 @@ export async function approvalFeedbackFixture(options = {}) {
     request: { connectorName: 'Computer Use', appDisplayName: 'Fixture App', riskLevel: 'normal', persistModes: ['session', 'always'] },
   };
   return {
-    calls, notices, scopeLookups, inputScopes, scopes, effects, settled, services,
+    calls, notices, scopeLookups, inputScopes, scopes, effects, settled, services, browserTabs,
     service: services.computerUseSettings,
     get activeReads() { return activeReads; },
     setActiveSession(value) { activeSession = value; },

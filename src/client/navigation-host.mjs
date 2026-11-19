@@ -1,5 +1,5 @@
 /** REA links use the owning DSH conversation and its current browser preference. */
-export function createNavigationHost({ settings, browser, currentSession, openExternal }) {
+export function createNavigationHost({ settings, browser, currentSession, openNativeTab, openExternal }) {
   let disposed = false;
   const live = () => { if (disposed) throw new Error('The browser navigation host is closed'); };
   return {
@@ -14,14 +14,19 @@ export function createNavigationHost({ settings, browser, currentSession, openEx
       live();
       const destination = args.useExternalBrowser ? 'external-browser' : args.openTarget
         ?? preferences[local ? 'open-local-url-in-target-preference' : 'open-link-in-target-preference'];
-      if (destination === 'external-browser' || (destination == null && browser.available !== true)) {
+      if (destination === 'external-browser') {
         await openExternal(url.href);
         return true;
       }
-      if (browser.available !== true) throw new Error('The built-in browser is unavailable. Choose Open in external browser to continue.');
+      const active = args.disposition !== 'background-tab';
+      if (browser.available !== true) {
+        if (conversationId && args.presentationIntent !== 'new-window' && openNativeTab?.(conversationId, url.href, active)) return true;
+        if (args.openTarget && args.presentationIntent !== 'new-window') throw new Error('The built-in browser is unavailable. Choose Open in external browser to continue.');
+        await openExternal(url.href);
+        return true;
+      }
       if (!conversationId) throw new Error('Open a conversation before opening its browser');
-      const tab = await browser.newTab({ conversationId, url: url.href,
-        active: args.disposition !== 'background-tab' });
+      const tab = await browser.newTab({ conversationId, url: url.href, active });
       live();
       if (args.presentationIntent === 'new-window') await browser.detachTab(tab);
       return true;
