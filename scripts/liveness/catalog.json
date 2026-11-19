@@ -6445,7 +6445,7 @@
     {
       "file": "src/client/index.jsx",
       "contract": "resources",
-      "sha256": "9809bb53fe4c793825a121b9ff5f34c8f434fe66cd7c8b7b029c3514e3123a5c",
+      "sha256": "cad891a6122104cc2264def9d686233db5c3b5dafacbbdca4795b1b7a9bcc9ae",
       "kind": "javascript",
       "sites": [
         {
@@ -17988,7 +17988,7 @@
     {
       "file": "host/apply.mjs",
       "contract": "sidebar",
-      "sha256": "d1ef60a7d2347795c9c3e1fae56753da715ae9dedb5334ceea633b72ec477746",
+      "sha256": "38f59ff86869dc5b346914d97000b9f0c75730bbcb138eb50213f10e899df1be",
       "kind": "javascript",
       "sites": [
         {
@@ -18005,541 +18005,547 @@
         },
         {
           "id": "<module>:await:readFile():2",
-          "line": 20,
+          "line": 22,
           "kind": "await",
           "callee": "readFile()"
         },
         {
           "id": "<module>:await:readFile():3",
-          "line": 25,
+          "line": 27,
           "kind": "await",
           "callee": "readFile()"
         },
         {
           "id": "<module>:await:readFile():4",
-          "line": 30,
+          "line": 32,
           "kind": "await",
           "callee": "readFile()"
         },
         {
           "id": "<module>:await:access():1",
-          "line": 33,
+          "line": 35,
           "kind": "await",
           "callee": "access()"
         },
         {
           "id": "source:await:readFile():1",
-          "line": 35,
+          "line": 37,
           "kind": "await",
           "callee": "readFile()"
         },
         {
           "id": "patch:await:source():1",
-          "line": 37,
+          "line": 39,
           "kind": "await",
           "callee": "source()"
         },
         {
           "id": "<module>:await:source():1",
-          "line": 48,
+          "line": 50,
           "kind": "await",
           "callee": "source()"
         },
         {
           "id": "<module>:await:patch():1",
-          "line": 50,
+          "line": 52,
           "kind": "await",
           "callee": "patch()"
         },
         {
           "id": "<module>:await:source():2",
-          "line": 93,
+          "line": 95,
           "kind": "await",
           "callee": "source()"
         },
         {
           "id": "<module>:await:patch():2",
-          "line": 93,
+          "line": 95,
           "kind": "await",
           "callee": "patch()"
         },
         {
           "id": "<module>:await:patch():3",
-          "line": 96,
+          "line": 98,
           "kind": "await",
           "callee": "patch()"
         },
         {
           "id": "<module>:await:patch():4",
-          "line": 114,
+          "line": 116,
           "kind": "await",
           "callee": "patch()"
         },
         {
           "id": "<module>:await:patch():5",
-          "line": 131,
+          "line": 133,
           "kind": "await",
           "callee": "patch()"
         },
         {
           "id": "<module>:await:patch():6",
-          "line": 157,
+          "line": 159,
           "kind": "await",
           "callee": "patch()"
         },
         {
           "id": "<module>:await:source():3",
-          "line": 160,
+          "line": 162,
           "kind": "await",
           "callee": "source()"
         },
         {
           "id": "<module>:await:patch():7",
-          "line": 170,
+          "line": 172,
           "kind": "await",
           "callee": "patch()"
         },
         {
           "id": "<module>:await:patch():8",
-          "line": 223,
+          "line": 225,
           "kind": "await",
           "callee": "patch()"
         },
         {
           "id": "<module>:await:patch():9",
-          "line": 227,
+          "line": 229,
           "kind": "await",
           "callee": "patch()"
         },
         {
           "id": "<module>:await:source():4",
-          "line": 256,
+          "line": 258,
           "kind": "await",
           "callee": "source()"
         },
         {
           "id": "<module>:await:patch():10",
-          "line": 276,
-          "kind": "await",
-          "callee": "patch()"
-        },
-        {
-          "id": "<module>:await:patch():11",
           "line": 278,
           "kind": "await",
           "callee": "patch()"
         },
         {
+          "id": "<module>:await:patch():11",
+          "line": 280,
+          "kind": "await",
+          "callee": "patch()"
+        },
+        {
           "id": "<module>:await:patch():12",
-          "line": 279,
+          "line": 281,
           "kind": "await",
           "callee": "patch()"
         },
         {
           "id": "<module>:await:patch():13",
-          "line": 285,
-          "kind": "await",
-          "callee": "patch()"
-        },
-        {
-          "id": "<module>:await:patch():14",
           "line": 287,
           "kind": "await",
           "callee": "patch()"
         },
         {
+          "id": "<module>:await:patch():14",
+          "line": 289,
+          "kind": "await",
+          "callee": "patch()"
+        },
+        {
           "id": "<module>:await:patch():15",
-          "line": 301,
+          "line": 303,
           "kind": "await",
           "callee": "patch()"
         },
         {
           "id": "<module>:await:patch():16",
-          "line": 305,
+          "line": 307,
           "kind": "await",
           "callee": "patch()"
         },
         {
           "id": "<module>:await:patch():17",
-          "line": 309,
+          "line": 311,
           "kind": "await",
           "callee": "patch()"
         },
         {
           "id": "<module>:await:readFile():5",
-          "line": 312,
+          "line": 314,
           "kind": "await",
           "callee": "readFile()"
         },
         {
           "id": "<module>:await:patch():18",
-          "line": 313,
+          "line": 315,
           "kind": "await",
           "callee": "patch()"
         },
         {
           "id": "<module>:await:patch():19",
-          "line": 317,
+          "line": 319,
           "kind": "await",
           "callee": "patch()"
         },
         {
           "id": "<module>:await:patch():20",
-          "line": 323,
+          "line": 325,
           "kind": "await",
           "callee": "patch()"
         },
         {
           "id": "<module>:await:patch():21",
-          "line": 334,
+          "line": 336,
           "kind": "await",
           "callee": "patch()"
         },
         {
           "id": "<module>:await:patch():22",
-          "line": 335,
+          "line": 337,
           "kind": "await",
           "callee": "patch()"
         },
         {
           "id": "<module>:await:patch():23",
-          "line": 339,
+          "line": 341,
           "kind": "await",
           "callee": "patch()"
         },
         {
           "id": "<module>:await:patch():24",
-          "line": 347,
+          "line": 349,
           "kind": "await",
           "callee": "patch()"
         },
         {
           "id": "<module>:await:patch():25",
-          "line": 351,
+          "line": 353,
           "kind": "await",
           "callee": "patch()"
         },
         {
           "id": "<module>:await:source():5",
-          "line": 352,
+          "line": 354,
           "kind": "await",
           "callee": "source()"
         },
         {
           "id": "<module>:await:patch():26",
-          "line": 354,
+          "line": 356,
           "kind": "await",
           "callee": "patch()"
         },
         {
           "id": "<module>:await:patch():27",
-          "line": 358,
+          "line": 360,
           "kind": "await",
           "callee": "patch()"
         },
         {
           "id": "<module>:await:source():6",
-          "line": 360,
+          "line": 362,
           "kind": "await",
           "callee": "source()"
         },
         {
           "id": "<module>:await:source():7",
-          "line": 366,
+          "line": 368,
           "kind": "await",
           "callee": "source()"
         },
         {
           "id": "<module>:await:source():8",
-          "line": 367,
+          "line": 369,
           "kind": "await",
           "callee": "source()"
         },
         {
           "id": "<module>:await:patch():28",
-          "line": 368,
+          "line": 370,
           "kind": "await",
           "callee": "patch()"
         },
         {
           "id": "<module>:await:source():9",
-          "line": 370,
+          "line": 372,
           "kind": "await",
           "callee": "source()"
         },
         {
           "id": "<module>:await:patch():29",
-          "line": 370,
-          "kind": "await",
-          "callee": "patch()"
-        },
-        {
-          "id": "<module>:await:source():10",
-          "line": 371,
-          "kind": "await",
-          "callee": "source()"
-        },
-        {
-          "id": "<module>:await:patch():30",
           "line": 372,
           "kind": "await",
           "callee": "patch()"
         },
         {
-          "id": "<module>:await:source():11",
+          "id": "<module>:await:source():10",
+          "line": 373,
+          "kind": "await",
+          "callee": "source()"
+        },
+        {
+          "id": "<module>:await:patch():30",
           "line": 374,
+          "kind": "await",
+          "callee": "patch()"
+        },
+        {
+          "id": "<module>:await:source():11",
+          "line": 376,
           "kind": "await",
           "callee": "source()"
         },
         {
           "id": "<module>:await:patch():31",
-          "line": 376,
+          "line": 378,
           "kind": "await",
           "callee": "patch()"
         },
         {
           "id": "<module>:await:patch():32",
-          "line": 379,
+          "line": 381,
           "kind": "await",
           "callee": "patch()"
         },
         {
           "id": "<module>:await:readFile():6",
-          "line": 394,
-          "kind": "await",
-          "callee": "readFile()"
-        },
-        {
-          "id": "<module>:await:readFile():7",
           "line": 396,
           "kind": "await",
           "callee": "readFile()"
         },
         {
+          "id": "<module>:await:readFile():7",
+          "line": 398,
+          "kind": "await",
+          "callee": "readFile()"
+        },
+        {
           "id": "<module>:await:readFile():8",
-          "line": 399,
+          "line": 401,
           "kind": "await",
           "callee": "readFile()"
         },
         {
           "id": "<module>:await:patch():33",
-          "line": 403,
+          "line": 405,
           "kind": "await",
           "callee": "patch()"
         },
         {
           "id": "<module>:await:patch():34",
-          "line": 409,
+          "line": 411,
           "kind": "await",
           "callee": "patch()"
         },
         {
           "id": "<module>:await:patch():35",
-          "line": 413,
+          "line": 415,
           "kind": "await",
           "callee": "patch()"
         },
         {
           "id": "<module>:await:readFile():9",
-          "line": 452,
+          "line": 454,
           "kind": "await",
           "callee": "readFile()"
         },
         {
           "id": "<module>:await:applyComposerReferences():1",
-          "line": 453,
+          "line": 455,
           "kind": "await",
           "callee": "applyComposerReferences()"
         },
         {
           "id": "<module>:await:applyToolVisibility():1",
-          "line": 454,
+          "line": 456,
           "kind": "await",
           "callee": "applyToolVisibility()"
         },
         {
           "id": "<module>:await:patch():36",
-          "line": 456,
+          "line": 458,
           "kind": "await",
           "callee": "patch()"
         },
         {
           "id": "<module>:await:patch():37",
-          "line": 461,
+          "line": 463,
           "kind": "await",
           "callee": "patch()"
         },
         {
           "id": "<module>:await:readFile():10",
-          "line": 465,
+          "line": 467,
           "kind": "await",
           "callee": "readFile()"
         },
         {
           "id": "<module>:await:patch():38",
-          "line": 466,
+          "line": 468,
           "kind": "await",
           "callee": "patch()"
         },
         {
           "id": "<module>:await:source():12",
-          "line": 470,
+          "line": 472,
           "kind": "await",
           "callee": "source()"
         },
         {
           "id": "<module>:await:patch():39",
-          "line": 472,
+          "line": 474,
           "kind": "await",
           "callee": "patch()"
         },
         {
           "id": "<module>:await:source():13",
-          "line": 474,
+          "line": 476,
           "kind": "await",
           "callee": "source()"
         },
         {
           "id": "<module>:await:source():14",
-          "line": 475,
+          "line": 477,
           "kind": "await",
           "callee": "source()"
         },
         {
           "id": "<module>:await:patch():40",
-          "line": 478,
+          "line": 480,
           "kind": "await",
           "callee": "patch()"
         },
         {
           "id": "<module>:await:source():15",
-          "line": 480,
+          "line": 482,
           "kind": "await",
           "callee": "source()"
         },
         {
           "id": "<module>:await:source():16",
-          "line": 481,
+          "line": 483,
           "kind": "await",
           "callee": "source()"
         },
         {
           "id": "<module>:await:patch():41",
-          "line": 484,
+          "line": 486,
           "kind": "await",
           "callee": "patch()"
         },
         {
           "id": "<module>:await:source():17",
-          "line": 486,
+          "line": 488,
           "kind": "await",
           "callee": "source()"
         },
         {
           "id": "<module>:await:source():18",
-          "line": 487,
+          "line": 489,
           "kind": "await",
           "callee": "source()"
         },
         {
           "id": "<module>:await:patch():42",
-          "line": 489,
+          "line": 491,
           "kind": "await",
           "callee": "patch()"
         },
         {
           "id": "<module>:await:patch():43",
-          "line": 493,
-          "kind": "await",
-          "callee": "patch()"
-        },
-        {
-          "id": "<module>:await:patch():44",
           "line": 495,
           "kind": "await",
           "callee": "patch()"
         },
         {
+          "id": "<module>:await:patch():44",
+          "line": 497,
+          "kind": "await",
+          "callee": "patch()"
+        },
+        {
           "id": "<module>:await:patch():45",
-          "line": 498,
+          "line": 500,
           "kind": "await",
           "callee": "patch()"
         },
         {
           "id": "<module>:await:source():19",
-          "line": 502,
+          "line": 504,
           "kind": "await",
           "callee": "source()"
         },
         {
           "id": "<module>:await:patch():46",
-          "line": 503,
+          "line": 505,
           "kind": "await",
           "callee": "patch()"
         },
         {
           "id": "<module>:await:source():20",
-          "line": 509,
+          "line": 511,
           "kind": "await",
           "callee": "source()"
         },
         {
           "id": "<module>:await:patch():47",
-          "line": 510,
+          "line": 512,
           "kind": "await",
           "callee": "patch()"
         },
         {
           "id": "<module>:await:applyRuntimeLifecycle():1",
-          "line": 518,
+          "line": 520,
           "kind": "await",
           "callee": "applyRuntimeLifecycle()"
         },
         {
-          "id": "<module>:await:patch():48",
+          "id": "<module>:await:source().catch():1",
           "line": 521,
+          "kind": "await",
+          "callee": "source().catch()"
+        },
+        {
+          "id": "<module>:await:patch():48",
+          "line": 527,
           "kind": "await",
           "callee": "patch()"
         },
         {
           "id": "<module>:await:patch():49",
-          "line": 525,
+          "line": 531,
           "kind": "await",
           "callee": "patch()"
         },
         {
           "id": "<module>:await:patch():50",
-          "line": 529,
+          "line": 535,
           "kind": "await",
           "callee": "patch()"
         },
         {
           "id": "<module>:await:readFile():11",
-          "line": 533,
+          "line": 539,
           "kind": "await",
           "callee": "readFile()"
         },
         {
           "id": "<module>:await:readFile():12",
-          "line": 534,
-          "kind": "await",
-          "callee": "readFile()"
-        },
-        {
-          "id": "<module>:await:readFile():13",
-          "line": 535,
-          "kind": "await",
-          "callee": "readFile()"
-        },
-        {
-          "id": "<module>:await:readFile():14",
           "line": 540,
           "kind": "await",
           "callee": "readFile()"
         },
         {
-          "id": "<module>:await:writeFile():1",
+          "id": "<module>:await:readFile():13",
           "line": 541,
+          "kind": "await",
+          "callee": "readFile()"
+        },
+        {
+          "id": "<module>:await:readFile():14",
+          "line": 546,
+          "kind": "await",
+          "callee": "readFile()"
+        },
+        {
+          "id": "<module>:await:writeFile():1",
+          "line": 547,
           "kind": "await",
           "callee": "writeFile()"
         }

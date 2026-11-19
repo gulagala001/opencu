@@ -339,7 +339,7 @@ function mountClient(ctx, entry) {
   const navigation = createNavigationHost({ settings, browser: host.service,
     currentSession: () => ctx.sidebarRight.mounted.getSnapshot(),
     openNativeTab: (sessionId, url) => {
-      if (ctx.sidebarRightTabs.get('browser')?.id !== '@deepseek-ai/dsh-client-ui-sidebar-browser') return false;
+      if (!ctx.sidebarRightTabs.get('browser')) return false;
       const previous = new Set(ctx.sidebarRight.tabsIn(sessionId).map(tab => tab.id));
       ctx.sidebarRight.openTabIn(sessionId, 'browser', { params: { url }, revealIfOpened: false });
       return ctx.sidebarRight.tabsIn(sessionId).some(tab => tab.kind === 'browser' && !previous.has(tab.id));
