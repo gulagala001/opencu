@@ -337,10 +337,11 @@ function mountClient(ctx, entry) {
   }, BrowserAddressSlot)), 'opencu: REA composer address suggestions');
   const navigation = createNavigationHost({ settings, browser: host.service,
     currentSession: () => ctx.sidebarRight.mounted.getSnapshot(),
-    openNativeTab: (sessionId, url, active) => {
+    openNativeTab: (sessionId, url) => {
       if (ctx.sidebarRightTabs.get('browser')?.id !== '@deepseek-ai/dsh-client-ui-sidebar-browser') return false;
-      ctx.sidebarRight.openTabIn(sessionId, 'browser', { params: { url }, revealIfOpened: false, active });
-      return true;
+      const previous = new Set(ctx.sidebarRight.tabsIn(sessionId).map(tab => tab.id));
+      ctx.sidebarRight.openTabIn(sessionId, 'browser', { params: { url }, revealIfOpened: false });
+      return ctx.sidebarRight.tabsIn(sessionId).some(tab => tab.kind === 'browser' && !previous.has(tab.id));
     },
     openExternal: url => { window.open(url, '_blank', 'noopener,noreferrer'); },
   });

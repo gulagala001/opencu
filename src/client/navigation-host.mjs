@@ -20,7 +20,8 @@ export function createNavigationHost({ settings, browser, currentSession, openNa
       }
       const active = args.disposition !== 'background-tab';
       if (browser.available !== true) {
-        if (conversationId && args.presentationIntent !== 'new-window' && openNativeTab?.(conversationId, url.href, active)) return true;
+        if (!active) throw new Error('Opening a background browser tab requires the compatible desktop adapter.');
+        if (conversationId && args.presentationIntent !== 'new-window' && openNativeTab?.(conversationId, url.href)) return true;
         throw new Error('The requested browser view is unavailable in this window.');
       }
       if (!conversationId) throw new Error('Open a conversation before opening its browser');

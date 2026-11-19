@@ -4,7 +4,7 @@ import { randomBytes, randomUUID, createHash } from 'node:crypto';
 import { constants } from 'node:fs';
 import { mkdir, readFile, writeFile, rename, realpath, open, unlink } from 'node:fs/promises';
 import { basename, dirname, join, resolve, sep } from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { desktopResourcePath } from '../desktop-resource.mjs';
 import { createRuntime, DEFAULT_DATA_DIR } from '../runtime.mjs';
 import { publicConfig } from './config.mjs';
 import { modelResult } from './model-output.mjs';
@@ -243,7 +243,7 @@ export function createPluginRuntime(options = {}) {
     if (endpoint === 'appApprovals/respond') return { ok: true, ...await appApprovals.respond(args) };
     if (endpoint === 'stop' || endpoint === 'interrupt') appApprovals.cancel(sessionKey);
     if (endpoint === 'browserSettings/status') return { ok: true, connections: controller?.extensionConnections() ?? [] };
-    if (endpoint === 'extensionFiles') return { ok: true, path: fileURLToPath(new URL('../../extension/', import.meta.url)) };
+    if (endpoint === 'extensionFiles') return { ok: true, path: desktopResourcePath(new URL('../../extension/', import.meta.url)) };
     if (endpoint === 'browserResources/status') return { ok: true, resources: await browserResources.status() };
     if (endpoint === 'browserResources/install') return { ok: true, resources: await browserResources.install(signal) };
     if (endpoint === 'downloads/configure') return { ok: true, directory: await sidebarDownloads.location() };

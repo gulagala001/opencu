@@ -31,8 +31,11 @@ test('links retain their chat, honor local/external preferences and expose real 
   const stock = createNavigationHost({ settings: { readAll: async () => ({ values: { 'open-link-in-target-preference': 'in-app-browser' } }) },
     currentSession: () => 's', browser: { available: false },
     openNativeTab: (...args) => { calls.push(['native', ...args]); return true; }, openExternal: url => calls.push(['external', url]) });
-  await stock.open({ href: 'https://example.test/', disposition: 'background-tab' });
-  assert.deepEqual(calls.at(-1), ['native', 's', 'https://example.test/', false]);
+  await stock.open({ href: 'https://example.test/' });
+  assert.deepEqual(calls.at(-1), ['native', 's', 'https://example.test/']);
+  const opened = calls.length;
+  await assert.rejects(stock.open({ href: 'https://example.test/', disposition: 'background-tab' }), /background browser tab/);
+  assert.equal(calls.length, opened);
 });
 
 test('a disposed navigation cannot open a tab after settings finish loading', async () => {

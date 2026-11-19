@@ -6415,7 +6415,7 @@
     {
       "file": "src/client/index.jsx",
       "contract": "resources",
-      "sha256": "03422258c166b74adff80d0b2cc6c7afd2c9d87407f50e76ce73c01d349602a4",
+      "sha256": "e6506fd031f8fab2e0cc21a49953a2275688a6790e6dd3cc2e76d29096b55035",
       "kind": "javascript",
       "sites": [
         {
@@ -6528,217 +6528,217 @@
         },
         {
           "id": "add:await:client.request():1",
-          "line": 354,
+          "line": 355,
           "kind": "await",
           "callee": "client.request()"
         },
         {
           "id": "add:handoff:client.request:1",
-          "line": 354,
+          "line": 355,
           "kind": "handoff",
           "callee": "client.request"
         },
         {
           "id": "getAppApprovals:handoff:client.request().then:1",
-          "line": 359,
+          "line": 360,
           "kind": "handoff",
           "callee": "client.request().then"
         },
         {
           "id": "getAppApprovals:handoff:client.request:1",
-          "line": 359,
+          "line": 360,
           "kind": "handoff",
           "callee": "client.request"
         },
         {
           "id": "removeAppApproval:handoff:client.request().then:1",
-          "line": 360,
+          "line": 361,
           "kind": "handoff",
           "callee": "client.request().then"
         },
         {
           "id": "removeAppApproval:handoff:client.request:1",
-          "line": 360,
+          "line": 361,
           "kind": "handoff",
           "callee": "client.request"
         },
         {
           "id": "getPendingAppApprovals:handoff:client.request().then:1",
-          "line": 361,
+          "line": 362,
           "kind": "handoff",
           "callee": "client.request().then"
         },
         {
           "id": "getPendingAppApprovals:handoff:client.request:1",
-          "line": 361,
+          "line": 362,
           "kind": "handoff",
           "callee": "client.request"
         },
         {
           "id": "prepareRecovery:handoff:client.request:1",
-          "line": 378,
-          "kind": "handoff",
-          "callee": "client.request"
-        },
-        {
-          "id": "retryRecovery:handoff:client.request:1",
           "line": 379,
           "kind": "handoff",
           "callee": "client.request"
         },
         {
-          "id": "confirmRecovery:handoff:client.request:1",
+          "id": "retryRecovery:handoff:client.request:1",
           "line": 380,
           "kind": "handoff",
           "callee": "client.request"
         },
         {
+          "id": "confirmRecovery:handoff:client.request:1",
+          "line": 381,
+          "kind": "handoff",
+          "callee": "client.request"
+        },
+        {
           "id": "read:await:Promise.all():1",
-          "line": 383,
+          "line": 384,
           "kind": "await",
           "callee": "Promise.all()"
         },
         {
           "id": "read:handoff:client.request:1",
-          "line": 383,
+          "line": 384,
           "kind": "handoff",
           "callee": "client.request"
         },
         {
           "id": "read:handoff:client.request:2",
-          "line": 383,
+          "line": 384,
           "kind": "handoff",
           "callee": "client.request"
         },
         {
           "id": "connectBrowser:handoff:client.request:1",
-          "line": 388,
-          "kind": "handoff",
-          "callee": "client.request"
-        },
-        {
-          "id": "manageConnection:handoff:client.request:1",
           "line": 389,
           "kind": "handoff",
           "callee": "client.request"
         },
         {
-          "id": "disconnectBrowser:handoff:client.request:1",
+          "id": "manageConnection:handoff:client.request:1",
           "line": 390,
           "kind": "handoff",
           "callee": "client.request"
         },
         {
-          "id": "forgetBrowser:handoff:client.request:1",
+          "id": "disconnectBrowser:handoff:client.request:1",
           "line": 391,
           "kind": "handoff",
           "callee": "client.request"
         },
         {
+          "id": "forgetBrowser:handoff:client.request:1",
+          "line": 392,
+          "kind": "handoff",
+          "callee": "client.request"
+        },
+        {
           "id": "showExtensionFiles:await:client.request():1",
-          "line": 393,
+          "line": 394,
           "kind": "await",
           "callee": "client.request()"
         },
         {
           "id": "showExtensionFiles:handoff:client.request:1",
-          "line": 393,
+          "line": 394,
           "kind": "handoff",
           "callee": "client.request"
         },
         {
           "id": "showExtensionFiles:await:desktop.files():1",
-          "line": 400,
+          "line": 401,
           "kind": "await",
           "callee": "desktop.files()"
         },
         {
           "id": "installBrowser:handoff:client.request:1",
-          "line": 407,
-          "kind": "handoff",
-          "callee": "client.request"
-        },
-        {
-          "id": "openPermissionSettings:handoff:client.request:1",
           "line": 408,
           "kind": "handoff",
           "callee": "client.request"
         },
         {
-          "id": "requestPermission:handoff:client.request:1",
+          "id": "openPermissionSettings:handoff:client.request:1",
           "line": 409,
           "kind": "handoff",
           "callee": "client.request"
         },
         {
-          "id": "revealPermissionHelper:handoff:client.request:1",
+          "id": "requestPermission:handoff:client.request:1",
           "line": 410,
           "kind": "handoff",
           "callee": "client.request"
         },
         {
+          "id": "revealPermissionHelper:handoff:client.request:1",
+          "line": 411,
+          "kind": "handoff",
+          "callee": "client.request"
+        },
+        {
           "id": "dock:await:ctx.uiWorkspace.openSession():1",
-          "line": 416,
+          "line": 417,
           "kind": "await",
           "callee": "ctx.uiWorkspace.openSession()"
         },
         {
           "id": "report:handoff:client.request:1",
-          "line": 429,
+          "line": 430,
           "kind": "handoff",
           "callee": "client.request"
         },
         {
           "id": "mountClient:handoff:transport.start().then:1",
-          "line": 457,
+          "line": 458,
           "kind": "handoff",
           "callee": "transport.start().then"
         },
         {
           "id": "mountClient:await:starting.catch():1",
-          "line": 461,
+          "line": 462,
           "kind": "await",
           "callee": "starting.catch()"
         },
         {
           "id": "mountClient:await:dispose():1",
-          "line": 464,
+          "line": 465,
           "kind": "await",
           "callee": "dispose()"
         },
         {
           "id": "mountClient:await:artifactDocuments.dispose():2",
-          "line": 466,
+          "line": 467,
           "kind": "await",
           "callee": "artifactDocuments.dispose()"
         },
         {
           "id": "deliverDocument:await:promptAnnotation():1",
-          "line": 500,
+          "line": 501,
           "kind": "await",
           "callee": "promptAnnotation()"
         },
         {
           "id": "deliverImage:await:fetch():1",
-          "line": 518,
+          "line": 519,
           "kind": "await",
           "callee": "fetch()"
         },
         {
           "id": "deliverImage:await:response.blob():1",
-          "line": 520,
+          "line": 521,
           "kind": "await",
           "callee": "response.blob()"
         },
         {
           "id": "deliverImage:await:fetch():2",
-          "line": 523,
+          "line": 524,
           "kind": "await",
           "callee": "fetch()"
         },
         {
           "id": "deliverImage:await:response.blob():2",
-          "line": 525,
+          "line": 526,
           "kind": "await",
           "callee": "response.blob()"
         }
@@ -6775,7 +6775,7 @@
     {
       "file": "src/client/navigation-host.mjs",
       "contract": "resources",
-      "sha256": "3a872c27092e6297513434e15d664abc77e0edfa1b4c12c973225d581722a706",
+      "sha256": "1a3305c339d7216f14628f672f2a752b9dbbdc508ab18cf777f309ad4e141440",
       "kind": "javascript",
       "sites": [
         {
@@ -6792,13 +6792,13 @@
         },
         {
           "id": "open:await:browser.newTab():1",
-          "line": 27,
+          "line": 28,
           "kind": "await",
           "callee": "browser.newTab()"
         },
         {
           "id": "open:await:browser.detachTab():1",
-          "line": 29,
+          "line": 30,
           "kind": "await",
           "callee": "browser.detachTab()"
         }
@@ -9550,6 +9550,13 @@
       ]
     },
     {
+      "file": "src/desktop-resource.mjs",
+      "contract": "resources",
+      "sha256": "3d25140e95595bd15c647c307db54114dd54147a5bf65f21bd0d51023284591f",
+      "kind": "javascript",
+      "sites": []
+    },
+    {
       "file": "src/dsh/activity.mjs",
       "contract": "presentation",
       "sha256": "e38d901ea86cdefc17d630252387d1a452a320e3ba129683016d1196c9b8f8b6",
@@ -11502,7 +11509,7 @@
     {
       "file": "src/dsh/runtime.mjs",
       "contract": "execution",
-      "sha256": "b25e6ad275998411feedb447aaea3b117232d8ea51e29a2ac8e00022b5b1bdb8",
+      "sha256": "60f074b0af8c9899e9ac468662c9774fb90f80a8f6e80236b369322e4b48b04f",
       "kind": "javascript",
       "sites": [
         {
@@ -13223,7 +13230,7 @@
     {
       "file": "src/native/backend.mjs",
       "contract": "native",
-      "sha256": "9674ee2e0641ec0e8dba490bdfb172fdfb3e3acb151c39e47ddc0a86143fa480",
+      "sha256": "cdef9d33e626dc135b86020820a5c35c8eeb14d9208dd894c707403634085a9c",
       "kind": "javascript",
       "sites": [
         {
@@ -13645,7 +13652,7 @@
     {
       "file": "src/native/build.mjs",
       "contract": "native",
-      "sha256": "67f3ed9a0861dcb353d84484b33b245ee7469218daeb9085e15bd0e628e239b7",
+      "sha256": "4146d31826e7397c21643d488d06aefb6094cff0912547281aea67a31265ee5c",
       "kind": "javascript",
       "sites": [
         {
