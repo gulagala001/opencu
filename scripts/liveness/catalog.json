@@ -5740,7 +5740,7 @@
     {
       "file": "src/client/guest-driver.mjs",
       "contract": "sidebar",
-      "sha256": "92a66eb8a1349e3cc16e5a0f38f6f877b0f7a6b3f9d333513dd6ec93d3c77b59",
+      "sha256": "634ebe607922e1d4da5a37f3c19925e757d4c95a019f01e5c86f37391dd4e4f4",
       "kind": "javascript",
       "sites": [
         {
@@ -8799,90 +8799,96 @@
     {
       "file": "src/client/stock-browser-guest.mjs",
       "contract": "resources",
-      "sha256": "53573d04d3e88925caaf5ce3abba14647d12c3a40b9e42c0175d6841bd9f4e78",
+      "sha256": "ede414aae2143badfc98c0d297a5a3857362189a1e2e97df639fc5f3d0a94efb",
       "kind": "javascript",
       "sites": [
         {
           "id": "enqueue:handoff:pending.then:1",
-          "line": 30,
+          "line": 32,
           "kind": "handoff",
           "callee": "pending.then"
         },
         {
           "id": "pageState:await:element.executeJavaScript():1",
-          "line": 40,
+          "line": 44,
           "kind": "await",
           "callee": "element.executeJavaScript()"
         },
         {
           "id": "snapshot:await:loadPageSource():1",
-          "line": 47,
+          "line": 51,
           "kind": "await",
           "callee": "loadPageSource()"
         },
         {
           "id": "release:await:pending:1",
-          "line": 54,
+          "line": 58,
           "kind": "await",
           "callee": "pending"
         },
         {
           "id": "release:await:element.sendInputEvent():1",
-          "line": 56,
+          "line": 60,
           "kind": "await",
           "callee": "element.sendInputEvent()"
         },
         {
           "id": "bindGuest:await:element.capturePage():1",
-          "line": 65,
+          "line": 69,
           "kind": "await",
           "callee": "element.capturePage()"
         },
         {
           "id": "bindGuest:await:pageState():1",
-          "line": 70,
-          "kind": "await",
-          "callee": "pageState()"
-        },
-        {
-          "id": "bindGuest:await:pageState():2",
           "line": 74,
           "kind": "await",
           "callee": "pageState()"
         },
         {
+          "id": "bindGuest:await:element.executeJavaScript():1",
+          "line": 80,
+          "kind": "await",
+          "callee": "element.executeJavaScript()"
+        },
+        {
+          "id": "bindGuest:await:pageState():2",
+          "line": 86,
+          "kind": "await",
+          "callee": "pageState()"
+        },
+        {
           "id": "bindGuest:await:snapshot():1",
-          "line": 75,
+          "line": 87,
           "kind": "await",
           "callee": "snapshot()"
         },
         {
           "id": "bindGuest:await:snapshot():2",
-          "line": 79,
+          "line": 91,
           "kind": "await",
           "callee": "snapshot()"
         },
         {
           "id": "bindGuest:await:element.sendInputEvent():1",
-          "line": 95,
+          "line": 107,
           "kind": "await",
           "callee": "element.sendInputEvent()"
         },
         {
           "id": "bindGuest:await:element.insertText():1",
-          "line": 101,
+          "line": 113,
           "kind": "await",
           "callee": "element.insertText()"
         },
         {
           "id": "acquireOpenCU:await:bridge.acquire():1",
-          "line": 117,
+          "line": 129,
           "kind": "await",
           "callee": "bridge.acquire()"
         },
         {
           "id": "release:await:bridge.release():1",
-          "line": 122,
+          "line": 134,
           "kind": "await",
           "callee": "bridge.release()"
         }
@@ -11565,84 +11571,90 @@
     {
       "file": "src/dsh/native-presentation.mjs",
       "contract": "resources",
-      "sha256": "c3caadd048a27f19d9d23dc8d10c73de0599dc256739b7e29378d1333e8b9d7d",
+      "sha256": "918d37c3e46d4a7198dbdf438d6a3d6ab79a6b1f06c0ef5fcc76a2f065aad058",
       "kind": "javascript",
       "sites": [
         {
           "id": "close:await:record.helper.close():1",
-          "line": 14,
+          "line": 15,
           "kind": "await",
           "callee": "record.helper.close()"
         },
         {
           "id": "start:await:buildMacHelper():1",
-          "line": 25,
+          "line": 26,
           "kind": "await",
           "callee": "buildMacHelper()"
         },
         {
           "id": "start:await:checkMacHelperIdentity():1",
-          "line": 26,
+          "line": 27,
           "kind": "await",
           "callee": "checkMacHelperIdentity()"
         },
         {
+          "id": "start:await:readFile():1",
+          "line": 33,
+          "kind": "await",
+          "callee": "readFile()"
+        },
+        {
           "id": "start:await:helper.request():1",
-          "line": 37,
+          "line": 39,
           "kind": "await",
           "callee": "helper.request()"
         },
         {
           "id": "start:handoff:helper.request:1",
-          "line": 37,
+          "line": 39,
           "kind": "handoff",
           "callee": "helper.request"
         },
         {
           "id": "start:await:close().catch():1",
-          "line": 39,
+          "line": 41,
           "kind": "await",
           "callee": "close().catch()"
         },
         {
           "id": "serialize:handoff:writes.then:1",
-          "line": 43,
+          "line": 45,
           "kind": "handoff",
           "callee": "writes.then"
         },
         {
           "id": "operate:await:close():1",
-          "line": 52,
+          "line": 54,
           "kind": "await",
           "callee": "close()"
         },
         {
           "id": "operate:await:close():2",
-          "line": 58,
+          "line": 60,
           "kind": "await",
           "callee": "close()"
         },
         {
           "id": "operate:await:close():3",
-          "line": 59,
+          "line": 61,
           "kind": "await",
           "callee": "close()"
         },
         {
           "id": "operate:await:start():1",
-          "line": 60,
+          "line": 62,
           "kind": "await",
           "callee": "start()"
         },
         {
           "id": "operate:handoff:record.helper.request:1",
-          "line": 61,
+          "line": 63,
           "kind": "handoff",
           "callee": "record.helper.request"
         },
         {
           "id": "dispose:await:Promise.all():1",
-          "line": 65,
+          "line": 67,
           "kind": "await",
           "callee": "Promise.all()"
         }
@@ -18334,7 +18346,7 @@
     {
       "file": "native/windows/presentation.ps1",
       "contract": "native",
-      "sha256": "5945bb3839a0c7549b98b2e8592a87e933fba62a5fa2e4c760ba918624e02108",
+      "sha256": "be4b93b33b4d6b1f3590de1ef688db71a52773f90f8b1ed18749c8c6bd99608d",
       "kind": "native-boundary",
       "sites": []
     },
