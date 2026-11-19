@@ -197,6 +197,15 @@ const desktopRows = {
   imagePreview: 'Enhanced image previews and annotations',
   floatingMonitor: 'Floating activity monitor',
   extensionFolder: 'Open the Chrome / Edge extension folder',
+  sidebarDownloads: 'Sidebar downloads',
+  sidebarPermissions: 'Sidebar website permissions',
+  sidebarExtensions: 'Sidebar browser extensions',
+  sidebarProfile: 'Sidebar site data and cache',
+  sidebarHistoryBranch: 'Duplicate sidebar tabs',
+  sidebarUpload: 'Sidebar file upload by AI',
+  sidebarSiteTools: 'Sidebar site tools',
+  sidebarBackgroundInput: 'Sidebar background input',
+  floatingMonitorCursor: 'Cursor in the floating monitor',
   workbenchLogin: 'DeepSeek Workbench persistent sign-in',
   workbenchDownloads: 'DeepSeek Workbench downloads',
 };
@@ -219,6 +228,13 @@ export function DesktopAvailability() {
     extensionFolder: capabilities.extensionFolder === 'degraded' ? text('extensionCopyPath', 'Copy the extension folder path from the Chrome / Edge connection page.') : undefined,
     workbenchLogin: capabilities.workbenchLogin === 'degraded' ? text('stockWorkbenchLogin', 'Open the page in your system browser to reuse its sign-in.') : undefined,
     workbenchDownloads: capabilities.workbenchDownloads === 'degraded' ? text('stockWorkbenchDownloads', 'Open the page in your system browser to download files.') : undefined,
+    sidebarDownloads: text('stockSidebarDownloads', 'Use your system browser for downloads. AI can download through a managed browser or an authorized Chrome / Edge connection.'),
+    sidebarPermissions: text('stockSidebarPermissions', 'Open the site in your system browser to change its permissions.'),
+    sidebarExtensions: text('stockSidebarExtensions', 'Manage extensions in Chrome or Edge.'),
+    sidebarProfile: text('stockSidebarProfile', 'You can still clear OpenCU browsing and download history.'),
+    sidebarHistoryBranch: text('stockSidebarHistoryBranch', 'You can duplicate a page. Use Back and Forward in the original tab for its full history.'),
+    sidebarUpload: text('stockSidebarUpload', 'Ask AI to open the site in the managed browser or an authorized Chrome / Edge connection.'),
+    sidebarBackgroundInput: text('stockSidebarBackgroundInput', 'Basic mouse and keyboard controls are available in the sidebar.'),
   };
   return <Section><Section.Header title={text('desktopAvailability', 'Desktop features in this window')} /><Section.Content><Group>
     {Object.entries(capabilities).map(([key, value]) => <Row key={key} label={text(key, desktopRows[key])}

@@ -1,4 +1,4 @@
-export async function desktopCapabilityStates({ desktop, sidebar, connected, previews, localDesktop, platform, workbench, workbenchManaged, bridge }) {
+export async function desktopCapabilityStates({ desktop, guest, sidebar, connected, previews, localDesktop, platform, workbench, workbenchManaged, bridge }) {
   const attached = supported => !supported ? 'adapter' : connected ? 'available' : 'disconnected';
   const preview = registered => registered ? 'available' : 'unavailable';
   const states = {
@@ -9,6 +9,17 @@ export async function desktopCapabilityStates({ desktop, sidebar, connected, pre
     floatingMonitor: attached(desktop?.presentation),
     extensionFolder: desktop?.files || localDesktop && ['darwin', 'win32'].includes(platform) ? 'available' : 'degraded',
   };
+  if (guest?.stock) Object.assign(states, {
+    sidebarDownloads: 'degraded',
+    sidebarPermissions: 'degraded',
+    sidebarExtensions: 'degraded',
+    sidebarProfile: 'unavailable',
+    sidebarHistoryBranch: 'degraded',
+    sidebarUpload: 'unavailable',
+    sidebarSiteTools: 'unavailable',
+    sidebarBackgroundInput: 'degraded',
+    floatingMonitorCursor: 'unavailable',
+  });
   if (workbench) {
     let capabilities;
     const hasGuest = typeof bridge?.acquire === 'function' && typeof bridge?.release === 'function';

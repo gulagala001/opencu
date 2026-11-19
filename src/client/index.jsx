@@ -393,7 +393,7 @@ function mountClient(ctx, entry) {
         const [capabilities, route] = await Promise.all([client.request('capabilities'), client.request('browserRoute/enabled')]);
         const workbench = route.enabled ? await fetch('/deepseek-workbench/api/state', { signal: AbortSignal.timeout(1200) })
           .then(response => response.ok ? response.json() : undefined).catch(() => undefined) : undefined;
-        const desktopCapabilities = await desktopCapabilityStates({ desktop, sidebar: host.service.available,
+        const desktopCapabilities = await desktopCapabilityStates({ desktop, guest, sidebar: host.service.available,
           connected: transport.connected, previews, localDesktop: !!globalThis.dshDesktop?.browser,
           platform: capabilities.platform, workbench: route.enabled, workbenchManaged: workbench?.managedBrowser === true,
           bridge: globalThis.dshDesktop?.browser });

@@ -192,7 +192,7 @@ export function createReaBrowserHost({ desktop, transport, client, sidebar, open
     emit('browser-sidebar-state', { ...record.ids, snapshot: metadata });
   };
   async function inspectSiteTools(record) {
-    if (!desktop?.automation) throw new Error('This DSH host needs the OpenCU site tools adapter');
+    if (!desktop?.automation || desktop.stock) return { tools: [], available: false };
     const policy = (await settings.readAll()).values[siteToolsPolicyKey];
     if (!siteToolsAllowed(policy, record.element.getURL())) {
       record.state = { ...record.state, webMcpTools: [], siteToolsAvailability: { ...record.state.siteToolsAvailability, webMcp: 'unavailable' } };
@@ -674,6 +674,10 @@ export function createReaBrowserHost({ desktop, transport, client, sidebar, open
       const args = typeof value === 'string' ? { url: value } : value;
       const url = new URL(args.url);
       if (!['http:', 'https:'].includes(url.protocol)) throw new Error('Unsupported download URL');
+      if (desktop.stock) {
+        await openLink({ url: url.href, useExternalBrowser: true });
+        return false; // Opening the URL is not a download receipt.
+      }
       const sessionId = args.conversationId ?? sidebar.mounted.getSnapshot();
       let record = [...registrations.values()].find(record => record.ids.conversationId === sessionId && record.element.isConnected);
       if (!record) {
@@ -709,15 +713,18 @@ export function createReaBrowserHost({ desktop, transport, client, sidebar, open
     },
     async cloneTab(args) {
       const source = await waitForGuest(args);
-      if (!desktop?.automation) throw new Error('This DSH host needs the OpenCU navigation adapter');
-      const navigation = await desktop.automation(source.lease.lease, 'navigationSnapshot', {});
-      const index = navigation.index + (args.navigation === 'back' ? -1 : args.navigation === 'forward' ? 1 : 0);
-      if (index < 0 || index >= navigation.entries.length) throw new Error('No history entry exists in that direction');
+      const offset = args.navigation === 'back' ? -1 : args.navigation === 'forward' ? 1 : 0;
+      const navigation = await desktop.automation(source.lease.lease, 'navigationSnapshot', { direction: offset ? args.navigation : undefined });
+      const index = navigation.index + offset;
+      if (index < 0 || index >= navigation.entries.length) throw new Error(reaIntl().formatMessage({
+        id: 'opencu.browser.historyEntryUnavailable', defaultMessage: 'This history page cannot be opened in a new tab. Use Back or Forward in the original tab.',
+      }));
       const sessionId = args.conversationId, previous = new Set(sidebar.tabsIn(sessionId).map(tab => tab.id)), active = sidebar.active();
       sidebar.openTabIn(sessionId, 'browser', { params: { url: navigation.entries[index].url }, revealIfOpened: false, active: args.active === true });
       const tab = sidebar.tabsIn(sessionId).find(tab => tab.kind === 'browser' && !previous.has(tab.id));
       if (!tab) throw new Error('The cloned browser tab could not be created');
-      retainPage(sessionId, tab.id, sidebar.tabDomain.occurrence(sessionId, tab).signal, navigation.entries[index].url, { entries: navigation.entries, index });
+      const restore = navigation.restorable === false ? undefined : { entries: navigation.entries, index };
+      retainPage(sessionId, tab.id, sidebar.tabDomain.occurrence(sessionId, tab).signal, navigation.entries[index].url, restore);
       if (!args.active && active && sidebar.mounted.getSnapshot() === sessionId) sidebar.focus(active.id);
       let cloned;
       try { cloned = await waitForGuest({ conversationId: sessionId, browserTabId: tab.id }); }

@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { desktopCapabilityStates } from '../src/client/desktop-capabilities.mjs';
 import { createBrowserHost } from '../src/dsh/browser-host.mjs';
+import { createStockBrowserGuest } from '../src/client/stock-browser-guest.mjs';
 
 test('a loaded plugin reports the actual stock desktop limits and Workbench fallbacks', async () => {
   const states = await desktopCapabilityStates({
@@ -30,6 +31,28 @@ test('partial adapters report the registered viewers and each Workbench capabili
   assert.equal(states.workbenchLogin, 'degraded');
   assert.equal(states.workbenchDownloads, 'available');
   assert.equal((await desktopCapabilityStates({ ...options, connected: true })).floatingMonitor, 'available');
+});
+
+test('stock guest duplicates the current page and only exposes adjacent same-origin history', async () => {
+  const guest = createStockBrowserGuest({
+    acquire: async () => ({ lease: 'fixture' }), release: async () => {}, onOpenRequested() {},
+  }, 'fixture');
+  const element = new EventTarget();
+  let adjacent = 'https://example.test/previous';
+  element.getURL = () => 'https://example.test/current';
+  element.executeJavaScript = async () => adjacent;
+  await guest.acquireOpenCU(element);
+  const snapshot = direction => guest.automation('fixture', 'navigationSnapshot', { direction });
+  const current = { index: 0, entries: [{ url: element.getURL() }], restorable: false };
+  assert.deepEqual(await snapshot(), current);
+  assert.deepEqual(await snapshot('back'), { index: 1, entries: [{ url: adjacent }, ...current.entries], restorable: false });
+  adjacent = 'https://another.example.test/';
+  assert.deepEqual(await snapshot('back'), current);
+  element.executeJavaScript = async () => {
+    element.dispatchEvent(new Event('did-navigate-in-page'));
+    return 'https://example.test/changed';
+  };
+  await assert.rejects(snapshot('forward'), /navigated/);
 });
 
 test('a monitor-only renderer can present without becoming a browser provider', async t => {

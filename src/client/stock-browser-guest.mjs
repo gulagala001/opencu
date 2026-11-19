@@ -82,6 +82,25 @@ function bindGuest(element) {
           return { url: element.getURL(), documentId, navigationId: String(navigation), readyState: 'loading' };
         return { ...state, documentId: expected, navigationId };
       }
+      case 'navigationSnapshot': {
+        const expected = documentId, revision = navigation, url = element.getURL();
+        // Navigation API entries are same-origin. Use the native current URL
+        // for ordinary duplication and never infer a hidden cross-origin URL.
+        if (!args.direction) return { index: 0, entries: [{ url }], restorable: false };
+        const adjacent = await element.executeJavaScript(`(() => {
+          const navigation = window.navigation, current = navigation?.currentEntry;
+          if (!current || current.url !== location.href) return null;
+          const entry = navigation.entries().find(entry => entry.index === current.index + ${args.direction === 'back' ? -1 : 1});
+          return entry?.url ?? null;
+        })()`);
+        if (expected !== documentId || revision !== navigation || url !== element.getURL())
+          throw new Error('The browser navigated while reading its history');
+        if (typeof adjacent !== 'string' || !URL.canParse(adjacent) || new URL(adjacent).origin !== new URL(url).origin
+          || !['http:', 'https:'].includes(new URL(adjacent).protocol)) return { index: 0, entries: [{ url }], restorable: false };
+        return args.direction === 'back'
+          ? { index: 1, entries: [{ url: adjacent }, { url }], restorable: false }
+          : { index: 0, entries: [{ url }, { url: adjacent }], restorable: false };
+      }
       case 'observe': {
         const state = await pageState();
         const visiblePage = args.format === 'screenshot' ? null : await snapshot({});
