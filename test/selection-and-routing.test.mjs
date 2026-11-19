@@ -102,18 +102,15 @@ test('automatic browser routing reuses only eligible tabs; otherwise opens the u
   const tab = (id, browserId, sessionId) => ({ id, backend: 'browser', browserId, sessionId, url,
     provider: browserId === external ? 'extension' : 'dsh', identity: { id }, verified: true });
   const ours = tab('ours', local, 'session'), theirs = tab('theirs', local, 'other'), personal = tab('personal', external);
-  const managed = 'browser:local';
-  const background = sessionId => ({ ...tab(`managed-${sessionId}`, managed, sessionId), provider: 'browser' });
-  let targets = [ours, theirs, personal], preference = 'built-in', enabled = true, builtIn = [local], focusFails = false, managedFallback = false;
+  let targets = [ours, theirs, personal], preference = 'built-in', enabled = true, builtIn = [local], focusFails = false;
   const calls = [], fresh = tab('fresh', local, 'session');
   const repl = createComputerRepl(async (endpoint, args) => {
     calls.push([endpoint, args]);
-    if (endpoint === 'browserRoute') return { enabled, preference, builtIn, sessionId: 'session', managedFallback };
-    if (endpoint === 'browserRoute/prepare') return { browserId: managed };
-    if (endpoint === 'targets') return { targets, browsers: [{ id: local }, { id: external, connected: true }, { id: managed, connected: true }] };
-    if (endpoint === 'select') return { target: [...targets, fresh, background('session')].find(value => value.id === args.reference.id) };
-    if (endpoint === 'openTarget') return { target: args.browserId === managed ? background('session') : fresh };
-    if (endpoint === 'observe') return { observation: { id: 'ax', ax: { text: '' } }, ...(args.format === 'screenshot' ? { image: { attachmentId: 'synthetic-frame' } } : {}) };
+    if (endpoint === 'browserRoute') return { enabled, preference, builtIn, sessionId: 'session' };
+    if (endpoint === 'targets') return { targets, browsers: [{ id: local }, { id: external, connected: true }] };
+    if (endpoint === 'select') return { target: [...targets, fresh].find(value => value.id === args.reference.id) };
+    if (endpoint === 'openTarget') return { target: fresh };
+    if (endpoint === 'observe') return { observation: { id: 'ax', ax: { text: '' } } };
     if (endpoint === 'focus' && focusFails) throw Object.assign(Error('foreground required'), { code: 'FOREGROUND_REQUIRED' });
     return { ok: true, released: true };
   });
@@ -135,19 +132,5 @@ test('automatic browser routing reuses only eligible tabs; otherwise opens the u
   targets = []; focusFails = false;
   builtIn = []; calls.length = 0; await assert.rejects(open(), /No built-in browser/);
   assert.deepEqual(calls.map(([method]) => method), ['browserRoute', 'targets']);
-  managedFallback = true; targets = [background('other'), personal]; calls.length = 0;
-  await open();
-  assert.deepEqual(calls.slice(0, 4).map(([method]) => method), ['browserRoute', 'targets', 'browserRoute/prepare', 'openTarget']);
-  assert.deepEqual(calls[3][1], { browserId: managed, url });
-  targets.push(background('session')); calls.length = 0;
-  await open();
-  assert.equal(calls.find(([method]) => method === 'select')[1].reference.id, 'managed-session');
-  assert.equal(calls.some(([method]) => method === 'browserRoute/prepare' || method === 'openTarget'), false);
-  calls.length = 0; await open({ visible: true });
-  assert.equal(calls.findLast(([method]) => method === 'observe')[1].format, 'screenshot');
-  assert.equal(calls.some(([method]) => method === 'focus' || method === 'openTarget'), false);
-  targets = [personal];
-  await open({ visible: true, reuseAuthorized: true });
-  assert.equal(calls.findLast(([method]) => method === 'select')[1].reference.id, personal.id);
   enabled = false; await assert.rejects(open(), /requires OMD/);
 });

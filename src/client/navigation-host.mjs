@@ -14,16 +14,14 @@ export function createNavigationHost({ settings, browser, currentSession, openNa
       live();
       const destination = args.useExternalBrowser ? 'external-browser' : args.openTarget
         ?? preferences[local ? 'open-local-url-in-target-preference' : 'open-link-in-target-preference'];
-      if (destination === 'external-browser') {
+      if (destination === 'external-browser' || (destination == null && browser.available !== true)) {
         await openExternal(url.href);
         return true;
       }
       const active = args.disposition !== 'background-tab';
       if (browser.available !== true) {
         if (conversationId && args.presentationIntent !== 'new-window' && openNativeTab?.(conversationId, url.href, active)) return true;
-        if (args.openTarget && args.presentationIntent !== 'new-window') throw new Error('The built-in browser is unavailable. Choose Open in external browser to continue.');
-        await openExternal(url.href);
-        return true;
+        throw new Error('The requested browser view is unavailable in this window.');
       }
       if (!conversationId) throw new Error('Open a conversation before opening its browser');
       const tab = await browser.newTab({ conversationId, url: url.href, active });

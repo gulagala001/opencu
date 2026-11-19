@@ -20,9 +20,9 @@ async function fixture(t, mutate = () => {}) {
   const files = {
     'package.json': JSON.stringify({ name: 'opencu', version: 'test', exports: { './client': './lib/client.js' } }),
     'lib/client.js': 'import("/api/opencu/rea-assets/opencu-client-AAAAAAAA.js")',
-    [runtime]: 'import "./opencu-chunk-BBBBBBBB.js"; // managedHeadless managedFallbackHelp',
-    [chunk]: 'Built-in browser for AI. Start a separate headless browser on the DSH server machine',
-    ...Object.fromEntries(['src/runtime.mjs', 'src/browser/resources.mjs', 'src/dsh/runtime.mjs', 'src/dsh/shared.mjs', 'src/dsh/computer-repl.mjs', 'src/dsh/browser-host.mjs', 'src/dsh/config.mjs', 'src/dsh/index.mjs'].map(file => [file, 'export {};\n'])),
+    [runtime]: 'import "./opencu-chunk-BBBBBBBB.js"; // managedHeadless browserUnavailableMessage',
+    [chunk]: 'This web page has no desktop adapter for the embedded browser Start a separate headless browser on the DSH server machine',
+    ...Object.fromEntries(['src/runtime.mjs', 'src/dsh/runtime.mjs', 'src/dsh/browser-host.mjs', 'src/dsh/config.mjs', 'src/dsh/index.mjs'].map(file => [file, 'export {};\n'])),
   };
   files['lib/rea-assets/manifest.json'] = manifest(files);
   const packed = { ...files }; mutate(packed, files);

@@ -48,24 +48,3 @@ test('managed headless launch failure stays visible and does not install resourc
  try {const result=await runtime.listTargets();assert.equal(result.ok,true);assert.equal(result.targets.length,0);assert.match(JSON.stringify(result.errors),/Chromium executable is missing/);assert.equal(launches,1);}
  finally{await runtime.close();host.close();await rm(dir,{recursive:true,force:true});}
 });
-
-test('OMD fallback prepares a managed browser on demand and retries a failed launch', async t => {
-  const dataDir = await mkdtemp(join(tmpdir(), 'opencu-managed-fallback-'));
-  const host = createBrowserHost(), fake = protocol();
-  const runtime = await createRuntime({ dataDir, dshBrowser: host.backend, nativeEnabled: false, extensionEnabled: false,
-    managedFallback: true, browserOptions: { playwright: fake.playwright },
-    async launchManaged(chromium, profile, options) {
-      if (launchUnavailable) throw Error('Browser preparation failed');
-      return chromium.launchPersistentContext(profile, options);
-    } });
-  let launchUnavailable = true;
-  t.after(async () => { await runtime.close(); host.close(); await rm(dataDir, { recursive: true, force: true }); });
-  assert.deepEqual((await runtime.listTargets()).browsers, []);
-  assert.equal(fake.state.launches, 0);
-  await assert.rejects(runtime.prepareManagedBrowser(), /Browser preparation failed/);
-  launchUnavailable = false;
-  assert.deepEqual(await Promise.all([runtime.prepareManagedBrowser(), runtime.prepareManagedBrowser()]), ['browser:local', 'browser:local']);
-  assert.equal(fake.state.launches, 1);
-  assert.equal(fake.state.opts.headless, true);
-  assert.equal((await runtime.listTargets()).browsers[0].id, 'browser:local');
-});
