@@ -384,9 +384,9 @@ export function createGuestDriver(element, target, changed, focus, cursor, captu
               try {await step(() => sendInput({type:'keyDown',keyCode:key}));}
               catch (error) {if (error.details?.inputDispatched === false) keys.delete(key);throw error;}
               await step(() => sendInput({type:'keyUp',keyCode:key}));keys.delete(key);
-            } else await step(() => evaluate('insertText',{text:character,elementId:args.elementId}));
+            } else await step(() => evaluate('insertText',{text:character,elementId:args.elementId,inputDocumentId}));
           }
-          else await step(() => evaluate('insertText', { text: args.text, elementId: args.elementId })); break;
+          else await step(() => evaluate('insertText', { text: args.text, elementId: args.elementId, inputDocumentId })); break;
         case 'selectText':
         case 'paste': {
           const result = await step(() => evaluate(args.action,args));

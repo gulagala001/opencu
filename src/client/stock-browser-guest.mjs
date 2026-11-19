@@ -19,17 +19,21 @@ function unsupported(operation) {
 /** Use the public methods of the guest issued by the stock desktop bridge. */
 function bindGuest(element) {
   const pressed = new Map();
-  let pending = Promise.resolve(), revision = 0, closed = false, documentId = crypto.randomUUID();
+  let pending = Promise.resolve(), revision = 0, closed = false, documentId = crypto.randomUUID(), navigation = 0;
+  element.addEventListener('did-start-navigation', event => { if (event.isMainFrame !== false && !event.isInPlace) navigation++; });
+  element.addEventListener('did-navigate-in-page', event => { if (event.isMainFrame !== false) navigation++; });
   element.addEventListener('did-navigate', () => { documentId = crypto.randomUUID(); });
   const retire = () => { closed = true; revision++; pressed.clear(); };
   element.addEventListener('destroyed', retire);
   element.addEventListener('render-process-gone', retire);
   element.addEventListener('dom-ready', () => { closed = false; });
-  const enqueue = work => {
+  const enqueue = (inputDocumentId, work) => {
     const expected = revision;
     const result = pending.then(() => {
       if (closed || expected !== revision) throw Object.assign(new Error('The browser guest input was cancelled'),
         { code: 'CONTROL_STOPPED', details: { inputDispatched: false } });
+      if (inputDocumentId != null && inputDocumentId !== documentId) throw Object.assign(new Error('The browser navigated before the input was dispatched'),
+        { code: 'STALE_ELEMENT', details: { inputDispatched: false } });
       return work();
     });
     pending = result.catch(() => {});
@@ -70,6 +74,14 @@ function bindGuest(element) {
         const { viewport: geometry, ...state } = await pageState();
         return { ...state, ...geometry };
       }
+      case 'navigationState': {
+        if (args.downloadCursor) return unsupported('download attribution');
+        const expected = documentId, navigationId = String(navigation);
+        const state = await element.executeJavaScript('({ url: location.href, readyState: document.readyState })');
+        if (expected !== documentId || state.url !== element.getURL())
+          return { url: element.getURL(), documentId, navigationId: String(navigation), readyState: 'loading' };
+        return { ...state, documentId: expected, navigationId };
+      }
       case 'observe': {
         const state = await pageState();
         const text = args.format === 'screenshot' ? undefined : await snapshot({});
@@ -85,7 +97,7 @@ function bindGuest(element) {
           `globalThis.__opencuAnnotations?.finishInput(${JSON.stringify(args.marker)}, ${args.dispatched === true})`);
         return element.executeJavaScript('globalThis.__opencuAnnotations?.clearInput()');
       }
-      case 'input': return enqueue(async () => {
+      case 'input': return enqueue(args.inputDocumentId, async () => {
         const { type, x, y, keyCode, deltaX, deltaY, clickCount, button, modifiers } = args;
         const event = Object.fromEntries(Object.entries({ type, x, y, keyCode, deltaX, deltaY, clickCount, modifiers,
           ...(button && button !== 'none' ? { button } : {}) }).filter(([, value]) => value !== undefined));
@@ -98,7 +110,7 @@ function bindGuest(element) {
       });
       case 'insertText':
         if (args.elementId || args.screenshot) return unsupported(operation);
-        return enqueue(async () => { await element.insertText(args.text); return { dispatched: true }; });
+        return enqueue(args.inputDocumentId, async () => { await element.insertText(args.text); return { dispatched: true }; });
       case 'releaseInput': return release();
       case 'closedState': return closed ? { closed: true, released: true, retired: true } : { closed: false };
       case 'cancelUpload': case 'cancelSiteTool': return { cancelled: false };
