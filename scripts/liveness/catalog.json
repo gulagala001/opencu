@@ -8799,7 +8799,7 @@
     {
       "file": "src/client/stock-browser-guest.mjs",
       "contract": "resources",
-      "sha256": "ede414aae2143badfc98c0d297a5a3857362189a1e2e97df639fc5f3d0a94efb",
+      "sha256": "4f87e7fbfc37164872eace2bf61d77e98f96f879685415c5c50196c1744614cb",
       "kind": "javascript",
       "sites": [
         {
@@ -8864,31 +8864,31 @@
         },
         {
           "id": "bindGuest:await:snapshot():2",
-          "line": 91,
+          "line": 92,
           "kind": "await",
           "callee": "snapshot()"
         },
         {
           "id": "bindGuest:await:element.sendInputEvent():1",
-          "line": 107,
+          "line": 108,
           "kind": "await",
           "callee": "element.sendInputEvent()"
         },
         {
           "id": "bindGuest:await:element.insertText():1",
-          "line": 113,
+          "line": 114,
           "kind": "await",
           "callee": "element.insertText()"
         },
         {
           "id": "acquireOpenCU:await:bridge.acquire():1",
-          "line": 129,
+          "line": 130,
           "kind": "await",
           "callee": "bridge.acquire()"
         },
         {
           "id": "release:await:bridge.release():1",
-          "line": 134,
+          "line": 135,
           "kind": "await",
           "callee": "bridge.release()"
         }

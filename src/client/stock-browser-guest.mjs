@@ -84,9 +84,10 @@ function bindGuest(element) {
       }
       case 'observe': {
         const state = await pageState();
-        const text = args.format === 'screenshot' ? undefined : await snapshot({});
+        const visiblePage = args.format === 'screenshot' ? null : await snapshot({});
         if (state.documentId !== documentId || state.url !== element.getURL()) throw new Error('The browser navigated during the observation');
-        return { ...state, text, observationId: crypto.randomUUID(), coordinateSpace: 'viewport-css-pixels' };
+        return { ...state, ...(visiblePage === null ? {} : { ax: 'DOM snapshot (coordinate input)\n' + visiblePage }),
+          observationId: crypto.randomUUID(), coordinateSpace: 'viewport-css-pixels' };
       }
       case 'domSnapshot': return { value: await snapshot(args.args) };
       case 'getDialog': return { dialog: null }; // The stock guest disables JavaScript dialogs.
