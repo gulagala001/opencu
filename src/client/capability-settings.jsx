@@ -146,20 +146,28 @@ function Controls({ browser = false }) {
         icon: <Icon asset={browserAsset} className="icon-md text-secondary" />,
         description: text('browserRouteHelp', 'Used for new browser tasks without an explicit target. Reusing an external tab still requires your authorization.'),
         action: <BrowserRouteMenu /> });
-      items.push({ kind: 'app', id: 'in-app-browser', title: text('inApp', 'Built-in browser'), showEnableToggle: false, icon: <Icon asset={browserAsset} className="icon-md text-secondary" />,
-        description: state.inAppBrowser ? text('inAppReady', 'Where the browser opens the first time the AI uses it in each chat') : state.desktopAdapterError || text('desktopRequired', 'The desktop browser host is unavailable in this window'),
+      items.push({ kind: 'app', id: 'in-app-browser', title: text('inApp', 'Built-in browser for AI'), showEnableToggle: false, icon: <Icon asset={browserAsset} className="icon-md text-secondary" />,
+        description: state.inAppBrowser ? text('inAppReady', 'Where the browser opens the first time the AI uses it in each chat')
+          : state.omdBrowserRoute && state.config.browserEnabled ? <span title={state.desktopAdapterError || undefined}>{text('managedInstead', 'AI uses the managed browser in this window. A compatible DSH desktop build enables AI control in the sidebar.')}</span>
+          : state.desktopAdapterError || text('desktopRequired', 'To let AI control the sidebar browser, use a DSH desktop build with a matching OpenCU adapter.'),
         action: state.inAppBrowser ? <InitialBrowserViewMenu /> : null });
       items.push({ kind: 'app', id: 'browserEnabled', title: text('managedBrowser', 'Managed browser'), icon: <Icon asset={browserAsset} className="icon-md text-secondary" />,
         enabled: state.config.browserEnabled, isPending: pending != null, onToggleEnabled: enabled => run('browserEnabled', () => services.capabilities.configure('browserEnabled', enabled)),
         toggleAriaLabel: text('managedBrowserToggle', 'Enable managed browser'),
-        description: state.browserResources.error || (state.browserResources.installed ? text('browserInstalled', 'Matching browser resources are installed') : text('browserMissing', 'Install the matching browser resources once; DSH manages the browser process')),
+        description: state.browserResources.error || (state.omdBrowserRoute
+          ? text('managedFallbackHelp', 'Used on demand when the sidebar browser is unavailable. DSH opens a private browser profile and prepares Chromium if needed.')
+          : state.browserResources.installed ? text('browserInstalled', 'Matching browser resources are installed') : text('browserMissing', 'Install the matching browser resources once. DSH manages the browser process.')),
         action: manage('/settings/browser-use/managed') });
-      items.push({ kind: 'app', id: 'managedHeadless', title: text('managedHeadless', 'Start a separate headless browser on the DSH server machine'),
+      items.push({ kind: 'app', id: 'managedHeadless', title: state.omdBrowserRoute
+        ? text('managedAlways', 'Keep the managed browser available alongside the sidebar browser')
+        : text('managedHeadless', 'Start a separate headless browser on the DSH server machine'),
         icon: <Icon asset={browserAsset} className="icon-md text-secondary" />,
         enabled: state.config.managedHeadless === true, isPending: pending != null,
         onToggleEnabled: enabled => run('managedHeadless', () => services.capabilities.configure('managedHeadless', enabled)),
         toggleAriaLabel: text('managedHeadlessToggle', 'Enable the separate headless browser on the DSH server machine'),
-        description: text('managedHeadlessHelp', 'Off by default. Requires the browser capability and matching browser resources. When enabled, tools can use an independent browser on the machine running DSH; it does not use your current browser or provide an embedded page preview here. The setting alone does not confirm that the browser started.') });
+        description: state.omdBrowserRoute
+          ? text('managedAlwaysHelp', 'Allow browser discovery to start the managed browser even when the sidebar browser is available.')
+          : text('managedHeadlessHelp', 'Off by default. Requires the browser capability and matching browser resources. When enabled, tools can use an independent browser on the machine running DSH; it does not use your current browser or provide an embedded page preview here. The setting alone does not confirm that the browser started.') });
     } else {
       const title = intl.formatMessage({ id: 'settings.computerUse.anyApp.title', defaultMessage: 'Any App' });
       items.push({ id: 'nativeEnabled', title, displayName: title,

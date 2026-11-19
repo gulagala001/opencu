@@ -211,7 +211,8 @@ function mountClient(ctx, entry) {
   const history = createBrowserHistoryHost(client, desktop);
   ctx.effect(() => () => history.dispose(), 'opencu: browsing history and address suggestions');
   const downloads = createDownloadsHost({ desktop, client, settings, downloadUrl: url => host.service.downloadUrl(url) });
-  const host = (desktop ? createBrowserSurfaces : createReaBrowserHost)({ desktop, transport, client, sidebar: ctx.sidebarRight, openSession: id => ctx.uiWorkspace.openSession(id), settings, history, downloads,
+  const guest = desktop?.automation && desktop.onOpenRequested ? desktop : undefined;
+  const host = (guest?.surface ? createBrowserSurfaces : createReaBrowserHost)({ desktop: guest, transport, client, sidebar: ctx.sidebarRight, openSession: id => ctx.uiWorkspace.openSession(id), settings, history, downloads,
     async deliverScreenshot(conversationId, dataURL, title) {
       const mediaType = dataURL.slice(5, dataURL.indexOf(';')), extension = mediaType.split('/')[1]?.replace('jpeg', 'jpg') || 'png';
       addImageDrafts(conversationId, [{ mediaType, data: dataURL.slice(dataURL.indexOf(',') + 1), name: `${title || 'screenshot'}.${extension}` }]);
@@ -488,7 +489,7 @@ function mountClient(ctx, entry) {
     keepMounted: true, priority: 'extension', title: () => browserCopy('title'),
     guide: [{ id: 'new', commandId: 'browser.new', order: 30, title: () => browserCopy('title'), description: () => browserCopy('description') }],
   }), 'opencu: browser presentation');
-  if (desktop) ctx.inject(['documentPreviews'], previewCtx => {
+  if (desktop?.files) ctx.inject(['documentPreviews'], previewCtx => {
     previewCtx.effect(() => previewCtx.documentPreviews.register({ id: 'opencu.document', extensions: ['pdf', 'docx', 'xlsx', 'pptx', 'csv', 'tsv', 'ipynb'],
       binaryExtensions: ['pdf', 'docx', 'xlsx', 'pptx', 'csv', 'tsv', 'ipynb'], priority: 'extension', title: () => 'OpenCU', loading: 'bytes-complete', wrap: false,
     }), 'opencu: REA document previews');

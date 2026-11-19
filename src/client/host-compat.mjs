@@ -1,36 +1,39 @@
-import build from './host-target.mjs';
 import { unwrapOpenCU } from './ipc-result.mjs';
 
-export class DesktopBrowserCompatibilityError extends Error {
-  name = 'DesktopBrowserCompatibilityError';
-  code = 'DESKTOP_ADAPTER_INCOMPATIBLE';
-}
-
-/** Browser integration is optional; its validation must not hide native approvals or settings. */
-export function resolveDesktopBrowserHost() {
-  try { return { desktop: desktopBrowserHost(), error: null }; }
-  catch (error) {
-    if (!(error instanceof DesktopBrowserCompatibilityError)) throw error;
-    // Never return the rejected bridge or invoke it as an older-protocol fallback.
-    return { desktop: undefined, error: error.message };
-  }
-}
-
-/** All REA services use the same verified desktop adapter, never an alpha.2 fallback. */
+// Probe each independently usable interface. A version label does not describe
+// which optional operations the installed preload actually exports.
 export function desktopBrowserHost() {
-  const desktop = globalThis.dshDesktop?.browser;
-  if (!desktop) return undefined;
-  if (desktop.openCU?.revision !== 2 || desktop.openCU.hostVersion !== build.version) {
-    throw new DesktopBrowserCompatibilityError(`OpenCU ${build.version} requires the matching desktop host adapter (revision 2)`);
+  const bridge = globalThis.dshDesktop?.browser;
+  if (!bridge) return undefined;
+  const has = name => typeof bridge[name] === 'function';
+  const lease = has('acquireOpenCU') && has('release');
+  const desktop = {};
+  const presentation = has('presentation') && has('onPresentationEvent');
+  for (const name of ['files', 'presentation', 'onPresentationEvent']) {
+    if (has(name) && (name === 'files' || presentation)) desktop[name] = bridge[name].bind(bridge);
   }
-  for (const name of ['artifactDocuments', 'tabCloseGuards', 'browserSurfaces', 'presentationSessions', 'presentationHitRegions', 'backgroundInput', 'structuredErrors', 'initialNavigation', 'frameInputMonitoring']) {
-    if (!desktop.openCU.capabilities?.includes(name)) throw new DesktopBrowserCompatibilityError(`OpenCU requires the updated matching desktop adapter: ${name}`);
+  if (lease) {
+    for (const name of ['acquire', 'acquireOpenCU', 'release', 'onOpenRequested', 'downloads', 'permissions', 'extensions', 'onExtensionEvent', 'profile']) {
+      if (has(name)) desktop[name] = bridge[name].bind(bridge);
+    }
+    const structured = bridge.openCU?.capabilities?.includes?.('structuredErrors') === true;
+    for (const name of ['automation', 'surface']) {
+      if (!has(name) || name === 'surface' && !has('onSurfaceEvent')) continue;
+      desktop[name] = async (...args) => {
+        const reply = await bridge[name](...args);
+        if (structured || reply?.opencuReply !== undefined) return unwrapOpenCU(reply);
+        if (reply?.ok === false) throw Object.assign(new Error(reply.error?.message || 'Desktop operation failed'), reply.error);
+        return reply;
+      };
+    }
+    if (desktop.surface) desktop.onSurfaceEvent = bridge.onSurfaceEvent.bind(bridge);
   }
-  for (const name of ['acquireOpenCU', 'release', 'onOpenRequested', 'downloads', 'permissions', 'automation', 'extensions', 'profile', 'presentation', 'files', 'onPresentationEvent', 'onExtensionEvent', 'surface', 'onSurfaceEvent']) {
-    if (typeof desktop[name] !== 'function') throw new DesktopBrowserCompatibilityError(`OpenCU desktop capability is missing: ${name}`);
-  }
-  return { ...desktop,
-    automation: (...args) => desktop.automation(...args).then(unwrapOpenCU),
-    surface: (...args) => desktop.surface(...args).then(unwrapOpenCU),
-  };
+  return Object.keys(desktop).length ? desktop : undefined;
+}
+
+export function resolveDesktopBrowserHost() {
+  const desktop = desktopBrowserHost();
+  const error = globalThis.dshDesktop?.browser && !desktop?.automation
+    ? 'This window provides the standard sidebar browser. Computer Use can open a managed browser on demand.' : null;
+  return { desktop, error };
 }

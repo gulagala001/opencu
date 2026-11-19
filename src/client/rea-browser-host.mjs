@@ -625,7 +625,7 @@ export function createReaBrowserHost({ desktop, transport, client, sidebar, open
       await record.ready;
       return desktop.permissions(record.lease.lease, operation, args);
     },
-    get available() { return typeof desktop?.acquire === 'function'; },
+    get available() { return typeof desktop?.acquireOpenCU === 'function'; },
     subscribeEditor(listener) { editorListeners.add(listener); return () => editorListeners.delete(listener); },
     async focusReference(reference) {
       const target = reference.target ?? reference;

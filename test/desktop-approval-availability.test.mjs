@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFile, mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { desktopBrowserHost, resolveDesktopBrowserHost, DesktopBrowserCompatibilityError } from '../src/client/host-compat.mjs';
+import { desktopBrowserHost, resolveDesktopBrowserHost } from '../src/client/host-compat.mjs';
 import build from '../src/client/host-target.mjs';
 import { createAppApprovals } from '../src/dsh/app-approvals.mjs';
 
@@ -33,24 +33,24 @@ test('stock DSH browser bridge resolves unavailable without throwing from the cl
   // Official rc.2 preload-browser exposes these three operations, without OpenCU extensions.
   const browser = Object.fromEntries(['acquire', 'release', 'onOpenRequested'].map(name => [name, () => { calls++; }]));
   install(t, browser);
-  assert.throws(desktopBrowserHost, /matching desktop host adapter/);
-  assert.throws(desktopBrowserHost, error => error instanceof DesktopBrowserCompatibilityError && error.code === 'DESKTOP_ADAPTER_INCOMPATIBLE');
   const result = resolveDesktopBrowserHost();
   assert.equal(result.desktop, undefined);
-  assert.match(result.error, /matching desktop host adapter/);
-  assert.equal(calls, 0, 'Do not attempt to use the stock bridge as an older protocol');
+  assert.match(result.error, /standard sidebar browser/);
+  assert.equal(calls, 0);
 });
 
-for (const [name, invalidate, pattern] of [
-  ['wrong revision', value => { value.openCU.revision = 1; }, /matching desktop host adapter/],
-  ['wrong host version', value => { value.openCU.hostVersion = '0.0.0'; }, /matching desktop host adapter/],
-  ['missing capability', value => { value.openCU.capabilities.splice(0, 1); }, /artifactDocuments/],
-  ['missing operation', value => { delete value.surface; }, /surface/],
-]) test(`${name} remains disabled with an explicit diagnostic and no bridge calls`, t => {
-  const calls = [], browser = compatible(calls); invalidate(browser); install(t, browser);
-  assert.throws(desktopBrowserHost, pattern);
-  const result = resolveDesktopBrowserHost();
-  assert.equal(result.desktop, undefined); assert.match(result.error, pattern); assert.deepEqual(calls, []);
+test('host labels and missing optional capabilities leave available methods usable', async t => {
+  const calls = [], browser = compatible(calls);
+  browser.openCU = { revision: 1, hostVersion: 'other', capabilities: ['structuredErrors'] };
+  delete browser.surface;
+  delete browser.profile;
+  install(t, browser);
+  const { desktop, error } = resolveDesktopBrowserHost();
+  assert.equal(error, null);
+  assert.equal(desktop.surface, undefined);
+  assert.equal(desktop.profile, undefined);
+  assert.equal(await desktop.automation(), 'automation');
+  assert.deepEqual(calls, ['automation']);
 });
 
 test('a compatible bridge retains structured IPC validation', async t => {
@@ -110,5 +110,5 @@ test('client source wires the safe probe, retained approval/settings slots and v
   assert.match(source, /inAppBrowser: host\.service\.available, desktopAdapterError/);
   assert.match(source, /name: 'settings\.section', id: 'opencu-capabilities'/);
   assert.match(source, /name: 'tool\.call\.toolview', key/);
-  assert.match(settings, /state\.desktopAdapterError \|\| text\('desktopRequired'/);
+  assert.match(settings, /state\.desktopAdapterError/);
 });

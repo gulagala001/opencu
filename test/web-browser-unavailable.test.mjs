@@ -78,7 +78,7 @@ test('only a compatible desktop host takes over the native sidebar browser', asy
   const stock = { acquire() {}, release() {}, onOpenRequested() {} };
   const compatible = desktopBridge(() => {});
   const old = { ...compatible, openCU: { ...compatible.openCU, revision: 1 } };
-  for (const [browser, available] of [[undefined, false], [stock, false], [old, false], [compatible, true]]) {
+  for (const [browser, available] of [[undefined, false], [stock, false], [old, true], [compatible, true]]) {
     const globals = { AbortController, AbortSignal, ...(browser ? { dshDesktop: { browser } } : {}) };
     const client = await approvalFeedbackFixture({ realClient: true, browserAvailable: true, globals });
     assert.equal(client.browserTabs.length, available ? 1 : 0);

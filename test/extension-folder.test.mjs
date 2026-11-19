@@ -18,12 +18,12 @@ test('Web button displays selectable host path without a desktop or active conve
   assert.equal(f.production.activeReads, 0);
 });
 
-test('stock incompatible desktop bridge retains the PR20 diagnostic and uses host path fallback', async t => {
+test('a file-only desktop bridge can reveal the extension without browser automation', async t => {
   let calls = 0;
-  const f = await extensionFolderFixture({ browser: { acquire() { calls++; }, release() {}, onOpenRequested() {}, files() { calls++; } } });
+  const f = await extensionFolderFixture({ browser: { acquire() { calls++; }, release() {}, onOpenRequested() {}, files() { calls++; return { success: true }; } } });
   t.after(() => f.unmount()); await f.show();
-  assert.equal(visiblePath(f), '/srv/dsh/opencu/extension'); assert.equal(calls, 0);
-  assert.match(f.value().state.desktopAdapterError, /matching desktop host adapter/);
+  assert.equal(visiblePath(f), '/srv/dsh/opencu/extension'); assert.equal(calls, 1);
+  assert.match(f.value().state.desktopAdapterError, /standard sidebar browser/);
 });
 
 test('compatible desktop reveals the exact path and requires confirmed success', async t => {

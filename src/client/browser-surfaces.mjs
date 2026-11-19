@@ -165,7 +165,7 @@ export function createBrowserSurfaces({ desktop, transport, client, sidebar, ope
       initialNavigation: { entries: navigation.entries, index }, active: args.active !== false });
   }
   const service = {
-    available: true, extensionsAvailable: true, siteToolsAvailable: true, siteSettingsAvailable: true,
+    available: true, extensionsAvailable: typeof desktop.extensions === 'function', siteToolsAvailable: typeof desktop.automation === 'function', siteSettingsAvailable: typeof desktop.permissions === 'function',
     newTab, cloneTab,
     async focusReference(reference) {
       const target = reference.target ?? reference;
