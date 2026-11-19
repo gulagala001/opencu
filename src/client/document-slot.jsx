@@ -64,12 +64,12 @@ function DocumentContent({ sessionId, resourceAddress, data, path, title, kind, 
   const [editable, setEditable] = React.useState(false);
   React.useEffect(() => {
     let closed = false;
-    if (!['xlsx', 'pptx'].includes(kind)) return;
+    if (!services.files.canEditArtifacts || !pane.bindCloseGuard || !['xlsx', 'pptx'].includes(kind)) return;
     void services.workspaceFiles.getMetadata({ hostId: 'local', path }).then(value => {
       if (!closed) setEditable(value.editable === true);
     }).catch(error => { if (!closed) setError(error.message); });
     return () => { closed = true; };
-  }, [path, kind]);
+  }, [path, kind, pane.bindCloseGuard]);
   const flush = React.useCallback(async () => {
     if (await preview.current?.flush() === false) throw new Error(intl.formatMessage({ id: 'opencu.document.unsaved', defaultMessage: 'This document has unsaved changes. Keep it open and try saving again.' }));
   }, [intl]);
@@ -85,7 +85,7 @@ function DocumentContent({ sessionId, resourceAddress, data, path, title, kind, 
     onPublicFileMaterialized: () => setError(null),
   } : undefined, [kind, path, data, editable]);
   const [checkingClose, setCheckingClose] = React.useState(false);
-  React.useEffect(() => pane.bindCloseGuard(async () => {
+  React.useEffect(() => pane.bindCloseGuard?.(async () => {
     setCheckingClose(true);
     try { await flush(); return true; }
     catch (error) { setError(`标签已保留：${error.message}`); return false; }
@@ -93,14 +93,14 @@ function DocumentContent({ sessionId, resourceAddress, data, path, title, kind, 
   }), [pane.bindCloseGuard, flush]);
   const props = { hostId: 'local', path, title, annotationBatchingEnabled: true, headerPlacement: 'inline',
     headerRightContent: <ViewerControls pane={pane} />,
-    onDownload: async () => { await flush(); return services.workspaceFiles.saveCopy({ hostId: 'local', path }); },
+    onDownload: async () => { await flush(); return services.files.savePreview({ path, title, data }); },
     onError: error => { if (error) setError(error.message || String(error)); },
     onImportError: error => { if (error) setError(error.message || String(error)); } };
   return <React.Suspense fallback={null}>
     {kind === 'docx' ? <DocxPreview {...props} bytes={data} /> : kind === 'pdf'
       ? <PdfPreview {...props} fileDataUrl={documentSource} /> : kind === 'ipynb'
         ? <NotebookPreview {...props} contentsBase64={documentSource} />
-        : <ArtifactPreview {...props} threadId={sessionId} importKind={kind} previewRef={preview} commentsEnabled={editable}
+        : <ArtifactPreview {...props} threadId={sessionId} importKind={kind} previewRef={preview} commentsEnabled
             presentationEditingEnabled={kind === 'pptx' && editable} spreadsheetManualEditUiEnabled={kind === 'xlsx' && editable} xlsxArtifactDocument={workbook}
             artifactKind={kind === 'pptx' ? 'presentation' : 'spreadsheet'}
             sourceArtifactKind={kind === 'pptx' ? 'presentation' : 'spreadsheet'} sourceBytes={data} />}

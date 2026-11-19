@@ -5,12 +5,13 @@ import { createBrowserHost } from '../src/dsh/browser-host.mjs';
 
 test('a loaded plugin reports the actual stock desktop limits and Workbench fallbacks', async () => {
   const states = await desktopCapabilityStates({
-    sidebar: false, connected: false, previews: new Set(), workbench: true,
+    sidebar: true, connected: true, previews: new Set(['opencu.document', 'opencu.image']), workbench: true,
+    localDesktop: true, platform: 'win32',
     bridge: { acquire() {}, release() {} },
   });
   assert.deepEqual(states, {
-    sidebar: 'adapter', webpageAnnotations: 'adapter', documentPreview: 'adapter',
-    imagePreview: 'adapter', floatingMonitor: 'adapter', extensionFolder: 'degraded',
+    sidebar: 'available', webpageAnnotations: 'available', documentPreview: 'available',
+    imagePreview: 'available', floatingMonitor: 'adapter', extensionFolder: 'available',
     workbenchLogin: 'degraded', workbenchDownloads: 'degraded',
   });
 });

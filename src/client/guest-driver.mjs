@@ -423,7 +423,8 @@ export function createGuestDriver(element, target, changed, focus, cursor, captu
         default: fail('UNSUPPORTED_ACTION', `Sidebar guest does not support ${args.action}`);
       }
       changed();
-      return { action: args.action, target: metadata(), inputMode: 'background', delivery: 'target-cdp', effectVerified: false,
+      return { action: args.action, target: metadata(), inputMode: 'background',
+        delivery: target.capabilities?.includes('ax') === false ? 'target-webview' : 'target-cdp', effectVerified: false,
         ...(inputActionId && {inputDispatched: inputSequence !== inputStart}),
         ...(inputActionId && occurrence !== documentGeneration ? {observationRequired:true} : {}),
         ...(!keys.size && !buttons.size ? {release:{released:true}} : {}) };

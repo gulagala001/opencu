@@ -2,7 +2,7 @@ import { deliverBrowserSelection } from './annotation-delivery.mjs';
 import { createFrameInputMonitoring } from './frame-input-monitor.mjs';
 let pageSource;
 /** The page runtime is large and only needed once a page is annotated; fetch it on first install. */
-const loadPageSource = () => pageSource ??= fetch(new URL('/api/opencu/page-annotations.js', document.baseURI))
+export const loadPageSource = () => pageSource ??= fetch(new URL('/api/opencu/page-annotations.js', document.baseURI))
   .then(response => { if (!response.ok) throw new Error(`OpenCU annotations unavailable: HTTP ${response.status}`); return response.text(); })
   .catch(error => { pageSource = undefined; throw error; });
 

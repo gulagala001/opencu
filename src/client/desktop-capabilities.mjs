@@ -1,13 +1,13 @@
-export async function desktopCapabilityStates({ desktop, sidebar, connected, previews, workbench, bridge }) {
+export async function desktopCapabilityStates({ desktop, sidebar, connected, previews, localDesktop, platform, workbench, workbenchManaged, bridge }) {
   const attached = supported => !supported ? 'adapter' : connected ? 'available' : 'disconnected';
-  const preview = registered => !desktop?.files ? 'adapter' : registered ? 'available' : 'unavailable';
+  const preview = registered => registered ? 'available' : 'unavailable';
   const states = {
     sidebar: attached(sidebar),
     webpageAnnotations: attached(sidebar),
     documentPreview: preview(previews.has('opencu.document')),
     imagePreview: preview(previews.has('opencu.image')),
     floatingMonitor: attached(desktop?.presentation),
-    extensionFolder: desktop?.files ? 'available' : 'degraded',
+    extensionFolder: desktop?.files || localDesktop && ['darwin', 'win32'].includes(platform) ? 'available' : 'degraded',
   };
   if (workbench) {
     let capabilities;
@@ -21,7 +21,7 @@ export async function desktopCapabilityStates({ desktop, sidebar, connected, pre
       } catch { /* An optional Workbench probe cannot block OpenCU settings. */ }
       finally { clearTimeout(timeout); }
     }
-    const state = supported => !hasGuest ? 'adapter' : supported === true ? 'available' : 'degraded';
+    const state = supported => localDesktop && workbenchManaged || supported === true ? 'available' : hasGuest ? 'degraded' : 'adapter';
     states.workbenchLogin = state(capabilities?.persistentProfiles);
     states.workbenchDownloads = state(capabilities?.downloads);
   }

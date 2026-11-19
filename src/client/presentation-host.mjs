@@ -5,7 +5,8 @@ export function createPresentationClient({ client, transport, desktop, dock, not
   const aborter = new AbortController();
   let disposed = false, timer, pending, generation = 0, changing = Promise.resolve();
   const homes = new Map();
-  const imageProjection = typeof desktop?.presentation === 'function' ? { imagePlacement: 'home' } : {};
+  const nativeTransfer = typeof desktop?.presentation === 'function' && !desktop.stockPresentation;
+  const imageProjection = nativeTransfer ? { imagePlacement: 'home' } : {};
   let handoff = null, imagesCurrent = false;
   let publishedSignature;
   const publish = value => {
@@ -150,11 +151,11 @@ export function createPresentationClient({ client, transport, desktop, dock, not
         changing = changing.then(async () => {
           if (disposed || snapshot.placements[id] === placement) return;
           const expected = generation;
-          if (desktop?.presentation && snapshot.frames.some(frame => frame.threadID === id && frame.imageDeferred)) await refresh([id]);
+          if (nativeTransfer && snapshot.frames.some(frame => frame.threadID === id && frame.imageDeferred)) await refresh([id]);
           if (disposed || expected !== generation) return;
           const frames = snapshot.frames.filter(frame => frame.threadID === id && !frame.cacheInvalidated);
           if (frames.some(frame => frame.imageDeferred)) throw new Error('The monitoring handoff images are unavailable');
-          if (!desktop?.presentation || !frames.length) {
+          if (!nativeTransfer || !frames.length) {
             if (placement === 'home') await dock(id);
             const result = await client.request('presentation/placement', { rendererId: transport.rendererId, sessionId: id, placement }, aborter.signal);
             publish(result.state); return;

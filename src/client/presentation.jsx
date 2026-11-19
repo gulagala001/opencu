@@ -21,12 +21,16 @@ mount.dataset.reaRoot = ''; mount.dataset.codexWindowType = 'electron'; mount.da
 mount.style.boxSizing = 'border-box';
 document.documentElement.style.cssText = 'width:100%;height:100%';
 document.body.style.cssText = 'width:100%;height:100%;margin:0';
-const reportError = error => window.opencuPresentationHost.postMessage({ type: 'error', message: error?.stack || String(error) });
+const bridge = window.opencuPresentationHost ?? {
+  postMessage: value => window.webkit?.messageHandlers?.opencuPresentation?.postMessage(value),
+  subscribe(listener) { window.opencuPresentationUpdate = listener; },
+};
+const reportError = error => bridge.postMessage({ type: 'error', message: error?.stack || String(error) });
 window.addEventListener('error', event => reportError(event.error || event.message));
 window.addEventListener('unhandledrejection', event => reportError(event.reason));
 const root = createRoot(mount, { onUncaughtError: reportError });
 
-const report = event => window.opencuPresentationHost.postMessage(event);
+const report = event => bridge.postMessage(event);
 const focus = targetId => report({ type: 'focus', targetId });
 const close = frame => report({ type: 'hide-target', sessionId: frame.threadID, targetId: frame.presentationID, visibilityKey: frame.visibilityKey });
 connectPresentationInteraction(mount, report);
@@ -61,7 +65,7 @@ const updates = createPresentationUpdateQueue(state => {
   mount.toggleAttribute('data-native-motion', !!state.motion);
   root.render(<Presentation {...state} />);
 });
-window.opencuPresentationHost.subscribe(payload => {
+bridge.subscribe(payload => {
   if (payload.locale) document.documentElement.lang = payload.locale;
   if (payload.theme === 'dark' || payload.theme === 'light') mount.dataset.theme = payload.theme;
   try { updates.update(payload); }

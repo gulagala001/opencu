@@ -1,7 +1,10 @@
 import { createPageInputMonitor } from '../../extension/input-monitor.js';
+import { runDOMLocator } from '../../extension/dom-locator.js';
 import { mountBrowserCommentRuntime, createAnnotationControls, createAnnotationRequests, observeAnnotationFeatures, installSiteAnnotationApi } from './rea-page-runtime.js';
 
 // This module runs in the browser guest; it exposes annotation data, never host APIs.
+export function snapshotDOM(args) { return runDOMLocator({ operation: 'domSnapshot', args }); }
+
 export function install(initialState) {
   globalThis.__opencuAnnotations?.dispose();
   const messages = [], listeners = new Set(), waiters = new Set();

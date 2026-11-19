@@ -3,6 +3,8 @@ import { applySessionTimeZone } from './session-time-zone.mjs';
 import { downloadExtensionZip } from './extension-download.mjs';
 import { resolveDesktopBrowserHost } from './host-compat.mjs';
 import { desktopCapabilityStates } from './desktop-capabilities.mjs';
+import { createStockBrowserGuest } from './stock-browser-guest.mjs';
+import { createStockPresentation } from './stock-presentation.mjs';
 import { decodeBase64 } from './base64.mjs';
 import { createCoreClient } from './core-client.mjs';
 import { createPendingAppApprovals, selectAppApproval } from './pending-app-approvals.mjs';
@@ -92,8 +94,12 @@ function mountClient(ctx, entry) {
     client.start();
     return () => { client.dispose(); unprovide(); };
   }, 'opencu: core events');
-  const { desktop, error: desktopAdapterError } = resolveDesktopBrowserHost();
-  const guest = desktop?.automation && desktop.onOpenRequested ? desktop : undefined;
+  const { desktop: integrated, error: desktopAdapterError } = resolveDesktopBrowserHost();
+  const stockPresentation = !integrated?.presentation && globalThis.dshDesktop?.browser
+    ? createStockPresentation(client, () => transport.rendererId, globalThis.document?.documentElement?.dataset?.platform) : undefined;
+  const desktop = stockPresentation ? { ...integrated, ...stockPresentation } : integrated;
+  const guest = integrated?.automation && integrated.onOpenRequested ? integrated
+    : createStockBrowserGuest(globalThis.dshDesktop?.browser, 'opencu-sidebar');
   const transport = createBrowserTransport(client, desktop, ctx.sidebarRight, { browser: !!guest });
   const previews = new Set();
   transport.setSessionOwner(() => [ctx.sidebarRight.mounted.getSnapshot()].filter(Boolean));
@@ -101,7 +107,7 @@ function mountClient(ctx, entry) {
     void transport.updateSessions().catch(error => console.error('OpenCU presentation owner', error));
   }), 'opencu: window session ownership');
   if (desktop?.onPresentationEvent) {
-    ctx.effect(() => createPresentationLayout(desktop), 'opencu: REA monitor anchors');
+    if (!desktop.stockPresentation) ctx.effect(() => createPresentationLayout(desktop), 'opencu: REA monitor anchors');
     ctx.effect(() => desktop.onPresentationEvent(event => {
       if (event.type === 'alignment' || event.type === 'geometry') return;
       if (event.type === 'contrast-request') {
@@ -385,9 +391,14 @@ function mountClient(ctx, entry) {
       downloadExtension: signal => downloadExtensionZip(signal),
       async read() {
         const [capabilities, route] = await Promise.all([client.request('capabilities'), client.request('browserRoute/enabled')]);
+        const workbench = route.enabled ? await fetch('/deepseek-workbench/api/state', { signal: AbortSignal.timeout(1200) })
+          .then(response => response.ok ? response.json() : undefined).catch(() => undefined) : undefined;
         const desktopCapabilities = await desktopCapabilityStates({ desktop, sidebar: host.service.available,
-          connected: transport.connected, previews, workbench: route.enabled, bridge: globalThis.dshDesktop?.browser });
-        return { ...capabilities, omdBrowserRoute: route.enabled, inAppBrowser: host.service.available, desktopAdapterError, desktopCapabilities };
+          connected: transport.connected, previews, localDesktop: !!globalThis.dshDesktop?.browser,
+          platform: capabilities.platform, workbench: route.enabled, workbenchManaged: workbench?.managedBrowser === true,
+          bridge: globalThis.dshDesktop?.browser });
+        return { ...capabilities, omdBrowserRoute: route.enabled, inAppBrowser: host.service.available,
+          desktopAdapterError: host.service.available ? null : desktopAdapterError, desktopCapabilities };
       },
       configure: (key, enabled) => configureCapability(capabilitiesConfig, key, enabled),
       openConfiguration: () => openSettings('/settings/computer-use'),
@@ -401,11 +412,17 @@ function mountClient(ctx, entry) {
           !(path.startsWith('/') || /^[A-Za-z]:[\\/]/.test(path) || /^\\\\[^\\]+\\[^\\]+/.test(path))) {
           throw new Error('DSH returned an invalid extension folder path.');
         }
-        if (typeof desktop?.files !== 'function') return { path, revealed: false };
         try {
-          const result = await desktop.files('reveal', { path });
-          if (result?.success !== true) throw new Error('The desktop did not confirm revealing the extension folder.');
-          return { path, revealed: true };
+          if (typeof desktop?.files === 'function') {
+            const result = await desktop.files('reveal', { path });
+            if (result?.success !== true) throw new Error('The desktop did not confirm revealing the extension folder.');
+            return { path, revealed: true };
+          }
+          if (globalThis.dshDesktop?.browser) {
+            const result = await client.request('extensionFiles/open');
+            if (result.revealed === true) return { path, revealed: true };
+          }
+          return { path, revealed: false };
         } catch (error) {
           return { path, revealed: false, revealError: error?.message || 'Could not reveal the extension folder.' };
         }
@@ -494,7 +511,7 @@ function mountClient(ctx, entry) {
     keepMounted: true, priority: 'extension', title: () => browserCopy('title'),
     guide: [{ id: 'new', commandId: 'browser.new', order: 30, title: () => browserCopy('title'), description: () => browserCopy('description') }],
   }), 'opencu: browser presentation');
-  if (desktop?.files) ctx.inject(['documentPreviews'], previewCtx => {
+  ctx.inject(['documentPreviews'], previewCtx => {
     const registerPreview = options => {
       const unregister = previewCtx.documentPreviews.register(options);
       previews.add(options.id);

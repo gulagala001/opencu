@@ -3,13 +3,14 @@ import { checkExpected, errorJSON, fail, inputReleased, json, referenceMatches, 
 import { compactPresentationImages } from '../presentation-images.mjs';
 
 /** The authenticated DSH renderer owns each real sidebar guest, not a screenshot proxy. */
-export function createBrowserHost() {
+export function createBrowserHost({ onDisconnect } = {}) {
   const clients = new Map(), pending = new Map(), sessionOwners = new Map(), bindings = new Map(), retired = new Map();
   let closed = false;
   const resetPresentationImages = client => { client.presentationSequence++; client.presentationFrames = []; };
   function disconnect(client, reason) {
     resetPresentationImages(client);
     if (clients.get(client.id) === client) clients.delete(client.id);
+    onDisconnect?.(client.connectionId);
     client.wake?.();
     for (const [id, task] of pending) if (task.client === client) {
       task.reject(Object.assign(new Error(reason), { code: 'BROWSER_HOST_DISCONNECTED' }));
@@ -325,6 +326,7 @@ export function createBrowserHost() {
       return request(clientFor(target), 'revealTab', { target, sessionId }, true, signal);
     },
     isPresentationSession(rendererId, sessionId) { return liveClients().some(client => client.id === rendererId && client.presentation && client.sessionIds.includes(sessionId)); },
+    presentationConnection(rendererId) { return liveClients().find(client => client.id === rendererId && client.presentation)?.connectionId; },
     async cursor(payload, ownerId) {
       const owner = liveClients().find(client => client.id === ownerId && client.presentation);
       if (!owner) fail('PRESENTATION_HOST_UNAVAILABLE', 'The cursor owning DSH window is no longer available');

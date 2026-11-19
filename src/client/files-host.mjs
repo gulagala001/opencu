@@ -73,6 +73,26 @@ export function createFilesHost({ client, desktop, sidebar, openSession }) {
   };
   return {
     openIn, workspaceFiles,
+    canEditArtifacts: typeof desktop?.files === 'function',
+    async savePreview({ path, title, data, mediaType }) {
+      if (disposed) throw new Error('The file host has been disposed');
+      if (desktop?.files && path) return workspaceFiles.saveCopy({ hostId: 'local', path });
+      const blob = new Blob([data], { type: mediaType });
+      const url = URL.createObjectURL(blob);
+      const bridge = globalThis.dshDesktop?.fileActions;
+      if (typeof bridge?.save === 'function') {
+        try {
+          const result = await bridge.save({ url, name: title, mediaType: blob.type, mode: 'saveAs' });
+          if (result?.status === 'failed') throw new Error(result.message || 'The file could not be saved');
+          return result;
+        } finally { URL.revokeObjectURL(url); }
+      }
+      const link = document.createElement('a');
+      link.href = url; link.download = title;
+      document.body.append(link); link.click(); link.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+      return { status: 'requested' };
+    },
     address: ref => `opencu-file:delivery?id=${encodeURIComponent(ref.attachmentId)}&name=${encodeURIComponent(ref.name)}`,
     saveImageCopy: ref => request(async signal => {
       const { path } = await client.request('image/resolve', { attachmentId: ref.attachmentId }, signal);

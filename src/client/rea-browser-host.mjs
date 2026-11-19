@@ -410,7 +410,8 @@ export function createReaBrowserHost({ desktop, transport, client, sidebar, open
     };
     record.annotations = createAnnotationHost({ element, capture: record.capture, ids, target: () => transport.targetFor(ids.conversationId, ids.browserTabId), state: () => record.state,
       changed: patch => { record.state = { ...record.state, ...patch }; update(record); }, deliver: deliverAnnotations,
-      settings, intl: reaIntl, inputMonitor: args => desktop.automation(lease.lease, 'inputMonitor', args), saveImage: async image => (await client.request('image/save', image)).image,
+      settings, intl: reaIntl, inputMonitor: desktop.stock ? undefined : args => desktop.automation(lease.lease, 'inputMonitor', args),
+      saveImage: async image => (await client.request('image/save', image)).image,
       userActivity: async kind => {
         const target = transport.targetFor(ids.conversationId, ids.browserTabId);
         try { await client.request('userActivity', { targetId: target.id, kind }); }
@@ -505,7 +506,7 @@ export function createReaBrowserHost({ desktop, transport, client, sidebar, open
     };
     element.addEventListener('found-in-page', found);
     record.cleanup.push(() => element.removeEventListener('found-in-page', found));
-    const detach = await transport.attach(element, { sessionId: args.conversationId, tabId: args.browserTabId,
+    const detach = await transport.attach(element, { sessionId: args.conversationId, tabId: args.browserTabId, capabilities: desktop.browserCapabilities,
       automate: desktop.automation ? async (operation, payload) => {
         if (record.recoveryFrame && ['input', 'insertText'].includes(operation)) {
           await record.capture(); record.recoveryFrame = false;
@@ -796,8 +797,8 @@ export function createReaBrowserHost({ desktop, transport, client, sidebar, open
         const previous = resources.get(key);
         if (previous) await releaseRecord(key, previous);
         check();
-        const lease = await desktop.acquireOpenCU();
         const element = host.webview, ids = {conversationId:args.conversationId,browserTabId:args.browserTabId};
+        const lease = desktop.stock ? await desktop.acquireOpenCU(element) : await desktop.acquireOpenCU();
         const record = { ids, lease, host, element, state: { ...jl, ...annotationState.get(key) }, cleanup: [], navigationGeneration: 0,
           releaseLease: () => desktop.release(lease.lease) };
         resources.set(key, record);

@@ -56,6 +56,8 @@ export async function approvalFeedbackFixture(options = {}) {
     // The entry re-exports overview UI; these approval/folder contracts never mount it.
     './session-overview.jsx': {OverviewSlot: noop},
     './host-compat.mjs': { resolveDesktopBrowserHost: () => ({ desktop: null, error: null }) },
+    './stock-browser-guest.mjs': { createStockBrowserGuest: noop },
+    './stock-presentation.mjs': { createStockPresentation: noop },
     './base64.mjs': { decodeBase64: noop },
     './core-client.mjs': { createCoreClient: () => client },
     './configuration.mjs': { sharedConfigForm: empty, configureCapability: noop },

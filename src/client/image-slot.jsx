@@ -41,7 +41,7 @@ function ImagePreview({ src, title, resourceAddress, sessionId, data, mediaType,
     pendingClose.current?.(true); pendingClose.current = null; setMode('view');
   }, []);
   React.useEffect(() => () => { lifetime.current?.abort(); cancelClose(); }, [cancelClose]);
-  React.useEffect(() => pane.bindCloseGuard(() => {
+  React.useEffect(() => pane.bindCloseGuard?.(() => {
     if (submitting.current) { setError('正在提交更改，标签已保留；完成后可再关闭。'); return Promise.resolve(false); }
     if (currentMode.current !== 'markup') return Promise.resolve(true);
     if (!markup.current || markup.current.isReadOnly) { setError('标注编辑器尚不能确认保存，标签已保留。请先结束编辑。'); return Promise.resolve(false); }
@@ -131,8 +131,7 @@ function ImagePreview({ src, title, resourceAddress, sessionId, data, mediaType,
   const download = <ReaButton color="ghostActive" size="imageToolbar" radius="full" uniform
     aria-label={intl.formatMessage({ id: 'imageSidePanel.download', defaultMessage: 'Download image' })}
     onClick={() => {
-      if (!path) { setError('The original image file is unavailable'); return; }
-      void services.workspaceFiles.saveCopy({ hostId: 'local', path }).catch(error => setError(error.message));
+      void services.files.savePreview({ path, title, data, mediaType }).catch(error => setError(error.message));
     }}><DownloadIcon /></ReaButton>;
   const toolbar = mode === 'comment' ? <CommentToolbar variant="embedded" commentCount={comments.length}
     emptyMessage={intl.formatMessage({ id: 'imageSidePanel.commentHelperDesktop', defaultMessage: 'Click on the image to add comments' })} isSubmitting={busy} onCancel={() => setMode('view')}
