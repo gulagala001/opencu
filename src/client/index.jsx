@@ -2,6 +2,7 @@ import { promptAnnotation } from './annotation-delivery.mjs';
 import { applySessionTimeZone } from './session-time-zone.mjs';
 import { downloadExtensionZip } from './extension-download.mjs';
 import { resolveDesktopBrowserHost } from './host-compat.mjs';
+import { desktopCapabilityStates } from './desktop-capabilities.mjs';
 import { decodeBase64 } from './base64.mjs';
 import { createCoreClient } from './core-client.mjs';
 import { createPendingAppApprovals, selectAppApproval } from './pending-app-approvals.mjs';
@@ -92,7 +93,9 @@ function mountClient(ctx, entry) {
     return () => { client.dispose(); unprovide(); };
   }, 'opencu: core events');
   const { desktop, error: desktopAdapterError } = resolveDesktopBrowserHost();
-  const transport = createBrowserTransport(client, desktop, ctx.sidebarRight);
+  const guest = desktop?.automation && desktop.onOpenRequested ? desktop : undefined;
+  const transport = createBrowserTransport(client, desktop, ctx.sidebarRight, { browser: !!guest });
+  const previews = new Set();
   transport.setSessionOwner(() => [ctx.sidebarRight.mounted.getSnapshot()].filter(Boolean));
   ctx.effect(() => ctx.sidebarRight.mounted.subscribe(() => {
     void transport.updateSessions().catch(error => console.error('OpenCU presentation owner', error));
@@ -211,7 +214,6 @@ function mountClient(ctx, entry) {
   const history = createBrowserHistoryHost(client, desktop);
   ctx.effect(() => () => history.dispose(), 'opencu: browsing history and address suggestions');
   const downloads = createDownloadsHost({ desktop, client, settings, downloadUrl: url => host.service.downloadUrl(url) });
-  const guest = desktop?.automation && desktop.onOpenRequested ? desktop : undefined;
   const host = (guest?.surface ? createBrowserSurfaces : createReaBrowserHost)({ desktop: guest, transport, client, sidebar: ctx.sidebarRight, openSession: id => ctx.uiWorkspace.openSession(id), settings, history, downloads,
     async deliverScreenshot(conversationId, dataURL, title) {
       const mediaType = dataURL.slice(5, dataURL.indexOf(';')), extension = mediaType.split('/')[1]?.replace('jpeg', 'jpg') || 'png';
@@ -383,7 +385,9 @@ function mountClient(ctx, entry) {
       downloadExtension: signal => downloadExtensionZip(signal),
       async read() {
         const [capabilities, route] = await Promise.all([client.request('capabilities'), client.request('browserRoute/enabled')]);
-        return { ...capabilities, omdBrowserRoute: route.enabled, inAppBrowser: host.service.available, desktopAdapterError };
+        const desktopCapabilities = await desktopCapabilityStates({ desktop, sidebar: host.service.available,
+          connected: transport.connected, previews, workbench: route.enabled, bridge: globalThis.dshDesktop?.browser });
+        return { ...capabilities, omdBrowserRoute: route.enabled, inAppBrowser: host.service.available, desktopAdapterError, desktopCapabilities };
       },
       configure: (key, enabled) => configureCapability(capabilitiesConfig, key, enabled),
       openConfiguration: () => openSettings('/settings/computer-use'),
@@ -456,7 +460,8 @@ function mountClient(ctx, entry) {
     return () => style.remove();
   }, 'opencu: REA native guest portal geometry');
   ctx.effect(() => {
-    const starting = host.service.available ? transport.start().then(() => host.start()) : Promise.resolve();
+    const starting = host.service.available || desktop?.presentation
+      ? transport.start().then(() => { if (host.service.available) return host.start(); }) : Promise.resolve();
     starting.catch(error => console.error('OpenCU browser host startup', error));
     return async () => {
       transport.quiesce();
@@ -490,7 +495,12 @@ function mountClient(ctx, entry) {
     guide: [{ id: 'new', commandId: 'browser.new', order: 30, title: () => browserCopy('title'), description: () => browserCopy('description') }],
   }), 'opencu: browser presentation');
   if (desktop?.files) ctx.inject(['documentPreviews'], previewCtx => {
-    previewCtx.effect(() => previewCtx.documentPreviews.register({ id: 'opencu.document', extensions: ['pdf', 'docx', 'xlsx', 'pptx', 'csv', 'tsv', 'ipynb'],
+    const registerPreview = options => {
+      const unregister = previewCtx.documentPreviews.register(options);
+      previews.add(options.id);
+      return () => { previews.delete(options.id); return unregister(); };
+    };
+    previewCtx.effect(() => registerPreview({ id: 'opencu.document', extensions: ['pdf', 'docx', 'xlsx', 'pptx', 'csv', 'tsv', 'ipynb'],
       binaryExtensions: ['pdf', 'docx', 'xlsx', 'pptx', 'csv', 'tsv', 'ipynb'], priority: 'extension', title: () => 'OpenCU', loading: 'bytes-complete', wrap: false,
     }), 'opencu: REA document previews');
     previewCtx.effect(() => previewCtx.slots.inject('sidebar.right.tab.document', () => previewCtx.slots.register({
@@ -505,7 +515,7 @@ function mountClient(ctx, entry) {
     }, DocumentSlot)), 'opencu: REA document body and comments');
     const id = 'opencu.image';
     const extensions = ['png', 'jpg', 'jpeg', 'gif', 'webp', 'bmp', 'ico', 'svg'];
-    previewCtx.effect(() => previewCtx.documentPreviews.register({ id, extensions,
+    previewCtx.effect(() => registerPreview({ id, extensions,
       binaryExtensions: extensions, priority: 'extension',
       title: () => 'OpenCU', loading: 'bytes-complete', wrap: false,
     }), 'opencu: REA image preview');

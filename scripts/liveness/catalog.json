@@ -4479,348 +4479,348 @@
     {
       "file": "src/client/browser-transport.mjs",
       "contract": "sidebar",
-      "sha256": "b5d2ba0c7eb537da6bffdb41f3f7f712c8c92348f7a8a4b7fa333bd623781375",
+      "sha256": "143087074a46c2f72c9b447b89deca6cefc9e3bb9842218773a2ca735d0f6b4c",
       "kind": "javascript",
       "sites": [
         {
           "id": "wait:promise:Promise:1",
-          "line": 17,
+          "line": 18,
           "kind": "promise",
           "callee": "Promise"
         },
         {
           "id": "wait:handoff:Promise.resolve().then:1",
-          "line": 20,
+          "line": 21,
           "kind": "handoff",
           "callee": "Promise.resolve().then"
         },
         {
           "id": "request:handoff:client.request:1",
-          "line": 27,
+          "line": 28,
           "kind": "handoff",
           "callee": "client.request"
         },
         {
           "id": "cancel:await:registration.promise:1",
-          "line": 44,
+          "line": 45,
           "kind": "await",
           "callee": "registration.promise"
         },
         {
           "id": "cancel:await:handle.cancel():1",
-          "line": 46,
+          "line": 47,
           "kind": "await",
           "callee": "handle.cancel()"
         },
         {
           "id": "cancelCreations:await:Promise.all():1",
-          "line": 53,
+          "line": 54,
           "kind": "await",
           "callee": "Promise.all()"
         },
         {
           "id": "releaseGuests:await:Promise.allSettled():1",
-          "line": 59,
+          "line": 60,
           "kind": "await",
           "callee": "Promise.allSettled()"
         },
         {
           "id": "releaseAllGuests:await:Promise.allSettled():1",
-          "line": 68,
+          "line": 69,
           "kind": "await",
           "callee": "Promise.allSettled()"
         },
         {
           "id": "retireClosed:await:guest.driver.closedRelease():1",
-          "line": 89,
+          "line": 90,
           "kind": "await",
           "callee": "guest.driver.closedRelease()"
         },
         {
           "id": "publish:handoff:pendingPublish.then:1",
-          "line": 103,
+          "line": 104,
           "kind": "handoff",
           "callee": "pendingPublish.then"
         },
         {
           "id": "publish:await:request():1",
-          "line": 113,
+          "line": 114,
           "kind": "await",
           "callee": "request()"
         },
         {
           "id": "publish:handoff:request:1",
-          "line": 113,
+          "line": 114,
           "kind": "handoff",
           "callee": "request"
         },
         {
           "id": "deliver:handoff:client.request:1",
-          "line": 133,
+          "line": 134,
           "kind": "handoff",
           "callee": "client.request"
         },
         {
           "id": "execute:await:creation.cancel():1",
-          "line": 144,
+          "line": 145,
           "kind": "await",
           "callee": "creation.cancel()"
         },
         {
           "id": "execute:await:desktop.presentation():1",
-          "line": 155,
+          "line": 156,
           "kind": "await",
           "callee": "desktop.presentation()"
         },
         {
           "id": "execute:await:openTab():1",
-          "line": 164,
+          "line": 165,
           "kind": "await",
           "callee": "openTab()"
         },
         {
           "id": "execute:await:publish():1",
-          "line": 167,
+          "line": 168,
           "kind": "await",
           "callee": "publish()"
         },
         {
           "id": "execute:await:deliver():1",
-          "line": 175,
+          "line": 176,
           "kind": "await",
           "callee": "deliver()"
         },
         {
           "id": "execute:await:Promise.allSettled():1",
-          "line": 180,
+          "line": 181,
           "kind": "await",
           "callee": "Promise.allSettled()"
         },
         {
           "id": "execute:await:wait():1",
-          "line": 203,
-          "kind": "await",
-          "callee": "wait()"
-        },
-        {
-          "id": "execute:await:wait():2",
           "line": 204,
           "kind": "await",
           "callee": "wait()"
         },
         {
-          "id": "execute:await:wait():3",
+          "id": "execute:await:wait():2",
           "line": 205,
           "kind": "await",
           "callee": "wait()"
         },
         {
+          "id": "execute:await:wait():3",
+          "line": 206,
+          "kind": "await",
+          "callee": "wait()"
+        },
+        {
           "id": "execute:await:openTab():2",
-          "line": 208,
+          "line": 209,
           "kind": "await",
           "callee": "openTab()"
         },
         {
           "id": "execute:await:publish():2",
-          "line": 211,
+          "line": 212,
           "kind": "await",
           "callee": "publish()"
         },
         {
           "id": "execute:await:guest.driver.release():1",
-          "line": 215,
+          "line": 216,
           "kind": "await",
           "callee": "guest.driver.release()"
         },
         {
           "id": "execute:await:closeTab():1",
-          "line": 217,
+          "line": 218,
           "kind": "await",
           "callee": "closeTab()"
         },
         {
           "id": "execute:await:wait():4",
-          "line": 220,
+          "line": 221,
           "kind": "await",
           "callee": "wait()"
         },
         {
           "id": "execute:await:deliver():2",
-          "line": 230,
+          "line": 231,
           "kind": "await",
           "callee": "deliver()"
         },
         {
           "id": "execute:await:deliver():3",
-          "line": 235,
+          "line": 236,
           "kind": "await",
           "callee": "deliver()"
         },
         {
           "id": "focus:handoff:request:1",
-          "line": 246,
+          "line": 247,
           "kind": "handoff",
           "callee": "request"
         },
         {
           "id": "release:handoff:request:1",
-          "line": 247,
+          "line": 248,
           "kind": "handoff",
           "callee": "request"
         },
         {
           "id": "preview:handoff:request:1",
-          "line": 247,
+          "line": 248,
           "kind": "handoff",
           "callee": "request"
         },
         {
           "id": "observe:handoff:request:1",
-          "line": 248,
+          "line": 249,
           "kind": "handoff",
           "callee": "request"
         },
         {
           "id": "act:handoff:request:1",
-          "line": 248,
+          "line": 249,
           "kind": "handoff",
           "callee": "request"
         },
         {
           "id": "retire:await:publish():1",
-          "line": 258,
+          "line": 259,
           "kind": "await",
           "callee": "publish()"
         },
         {
           "id": "dispose:await:guest.driver.release():1",
-          "line": 269,
+          "line": 270,
           "kind": "await",
           "callee": "guest.driver.release()"
         },
         {
           "id": "dispose:await:publish():1",
-          "line": 272,
+          "line": 273,
           "kind": "await",
           "callee": "publish()"
         },
         {
           "id": "updateSessions:handoff:pendingSessions.catch().then:1",
-          "line": 290,
+          "line": 292,
           "kind": "handoff",
           "callee": "pendingSessions.catch().then"
         },
         {
           "id": "updateSessions:handoff:request:1",
-          "line": 291,
+          "line": 293,
           "kind": "handoff",
           "callee": "request"
         },
         {
           "id": "updateSessions:await:work:1",
-          "line": 293,
+          "line": 295,
           "kind": "await",
           "callee": "work"
         },
         {
           "id": "start:await:releaseAllGuests():1",
-          "line": 306,
+          "line": 308,
           "kind": "await",
           "callee": "releaseAllGuests()"
         },
         {
           "id": "start:await:request():1",
-          "line": 309,
+          "line": 311,
           "kind": "await",
           "callee": "request()"
         },
         {
           "id": "start:handoff:request:1",
-          "line": 309,
+          "line": 311,
           "kind": "handoff",
           "callee": "request"
         },
         {
           "id": "start:await:publish():1",
-          "line": 312,
+          "line": 314,
           "kind": "await",
           "callee": "publish()"
         },
         {
           "id": "start:handoff:pendingSessions.catch().then:1",
-          "line": 313,
+          "line": 316,
           "kind": "handoff",
           "callee": "pendingSessions.catch().then"
         },
         {
           "id": "start:handoff:request:2",
-          "line": 313,
+          "line": 316,
           "kind": "handoff",
           "callee": "request"
         },
         {
           "id": "start:await:request():2",
-          "line": 316,
+          "line": 319,
           "kind": "await",
           "callee": "request()"
         },
         {
           "id": "start:handoff:request:3",
-          "line": 316,
+          "line": 319,
           "kind": "handoff",
           "callee": "request"
         },
         {
           "id": "start:await:releaseAllGuests():2",
-          "line": 340,
+          "line": 344,
           "kind": "await",
           "callee": "releaseAllGuests()"
         },
         {
           "id": "start:await:Promise():1",
-          "line": 345,
+          "line": 349,
           "kind": "await",
           "callee": "Promise()"
         },
         {
           "id": "start:promise:Promise:1",
-          "line": 345,
+          "line": 349,
           "kind": "promise",
           "callee": "Promise"
         },
         {
           "id": "start:handoff:setTimeout:1",
-          "line": 347,
+          "line": 351,
           "kind": "handoff",
           "callee": "setTimeout"
         },
         {
           "id": "attach:await:guest.driver.release():1",
-          "line": 372,
+          "line": 376,
           "kind": "await",
           "callee": "guest.driver.release()"
         },
         {
           "id": "attach:await:publish():1",
-          "line": 376,
+          "line": 380,
           "kind": "await",
           "callee": "publish()"
         },
         {
           "id": "dispose:await:Promise.allSettled():1",
-          "line": 381,
+          "line": 385,
           "kind": "await",
           "callee": "Promise.allSettled()"
         },
         {
           "id": "dispose:await:Promise.allSettled():2",
-          "line": 386,
+          "line": 390,
           "kind": "await",
           "callee": "Promise.allSettled()"
         },
         {
           "id": "dispose:handoff:client.request:1",
-          "line": 388,
+          "line": 392,
           "kind": "handoff",
           "callee": "client.request"
         }
@@ -4836,7 +4836,7 @@
     {
       "file": "src/client/capability-settings.jsx",
       "contract": "approval",
-      "sha256": "d87f22dfe26d875ff02140dd7c4586d75065ba07feceb62eae2e6c8ed69e6481",
+      "sha256": "fc1b6b5dd5b454572ce562524d8acdecf080d7f860d75473590eff8166b9639c",
       "kind": "javascript",
       "sites": [
         {
@@ -4883,55 +4883,55 @@
         },
         {
           "id": "copy:await:confirmation:1",
-          "line": 225,
+          "line": 261,
           "kind": "await",
           "callee": "confirmation"
         },
         {
           "id": "startDownload:await:services.capabilities.downloadExtension():1",
-          "line": 234,
+          "line": 270,
           "kind": "await",
           "callee": "services.capabilities.downloadExtension()"
         },
         {
           "id": "inspect:await:services.capabilities.prepareRecovery():1",
-          "line": 293,
+          "line": 331,
           "kind": "await",
           "callee": "services.capabilities.prepareRecovery()"
         },
         {
           "id": "resolve:await:services.capabilities.confirmRecovery():1",
-          "line": 306,
+          "line": 344,
           "kind": "await",
           "callee": "services.capabilities.confirmRecovery()"
         },
         {
           "id": "resolve:await:services.capabilities.retryRecovery():1",
-          "line": 307,
+          "line": 345,
           "kind": "await",
           "callee": "services.capabilities.retryRecovery()"
         },
         {
           "id": "resolve:await:inspect().catch():1",
-          "line": 312,
+          "line": 350,
           "kind": "await",
           "callee": "inspect().catch()"
         },
         {
           "id": "resolve:await:inspect():1",
-          "line": 318,
+          "line": 356,
           "kind": "await",
           "callee": "inspect()"
         },
         {
           "id": "connect:await:services.capabilities.connectBrowser():1",
-          "line": 357,
+          "line": 395,
           "kind": "await",
           "callee": "services.capabilities.connectBrowser()"
         },
         {
           "id": "permissionCard:await:services.capabilities.requestPermission():1",
-          "line": 429,
+          "line": 467,
           "kind": "await",
           "callee": "services.capabilities.requestPermission()"
         }
@@ -5065,6 +5065,32 @@
           "line": 18,
           "kind": "handoff",
           "callee": "request.then"
+        }
+      ]
+    },
+    {
+      "file": "src/client/desktop-capabilities.mjs",
+      "contract": "resources",
+      "sha256": "3c76806d26893707f1edc75097cd062925c519d3b551230c0cdfd03b94139165",
+      "kind": "javascript",
+      "sites": [
+        {
+          "id": "desktopCapabilityStates:await:Promise.race():1",
+          "line": 18,
+          "kind": "await",
+          "callee": "Promise.race()"
+        },
+        {
+          "id": "desktopCapabilityStates:promise:Promise:1",
+          "line": 19,
+          "kind": "promise",
+          "callee": "Promise"
+        },
+        {
+          "id": "desktopCapabilityStates:handoff:setTimeout:1",
+          "line": 19,
+          "kind": "handoff",
+          "callee": "setTimeout"
         }
       ]
     },
@@ -6445,330 +6471,336 @@
     {
       "file": "src/client/index.jsx",
       "contract": "resources",
-      "sha256": "cad891a6122104cc2264def9d686233db5c3b5dafacbbdca4795b1b7a9bcc9ae",
+      "sha256": "8e704da3e4304e5527754ac934fbee103b80f4ac93b4d48e0309b215176845fb",
       "kind": "javascript",
       "sites": [
         {
           "id": "apply:await:entry.closing:1",
-          "line": 65,
+          "line": 66,
           "kind": "await",
           "callee": "entry.closing"
         },
         {
           "id": "apply:await:entry.beforeDispose():1",
-          "line": 75,
+          "line": 76,
           "kind": "await",
           "callee": "entry.beforeDispose()"
         },
         {
           "id": "apply:await:entry.fiber.dispose():1",
-          "line": 75,
+          "line": 76,
           "kind": "await",
           "callee": "entry.fiber.dispose()"
         },
         {
           "id": "apply:await:entry.closing:2",
-          "line": 76,
+          "line": 77,
           "kind": "await",
           "callee": "entry.closing"
         },
         {
           "id": "apply:await:entry.fiber:1",
-          "line": 80,
+          "line": 81,
           "kind": "await",
           "callee": "entry.fiber"
         },
         {
           "id": "mountClient:handoff:client.request().catch().then:1",
-          "line": 105,
+          "line": 108,
           "kind": "handoff",
           "callee": "client.request().catch().then"
         },
         {
           "id": "mountClient:handoff:client.request:1",
-          "line": 105,
+          "line": 108,
           "kind": "handoff",
           "callee": "client.request"
         },
         {
           "id": "mountClient:handoff:client.request:2",
-          "line": 112,
+          "line": 115,
           "kind": "handoff",
           "callee": "client.request"
         },
         {
           "id": "focus:await:ctx.uiWorkspace.openSession():1",
-          "line": 128,
+          "line": 131,
           "kind": "await",
           "callee": "ctx.uiWorkspace.openSession()"
         },
         {
           "id": "focus:await:ctx.uiWorkspace.openSession():2",
-          "line": 132,
+          "line": 135,
           "kind": "await",
           "callee": "ctx.uiWorkspace.openSession()"
         },
         {
           "id": "remove:await:ctx.sessions.scope().bail():1",
-          "line": 146,
+          "line": 149,
           "kind": "await",
           "callee": "ctx.sessions.scope().bail()"
         },
         {
           "id": "submit:await:promptAnnotation():1",
-          "line": 166,
+          "line": 169,
           "kind": "await",
           "callee": "promptAnnotation()"
         },
         {
           "id": "submit:await:promptAnnotation():2",
-          "line": 174,
+          "line": 177,
           "kind": "await",
           "callee": "promptAnnotation()"
         },
         {
           "id": "deliverAnnotations:await:Promise.all():1",
-          "line": 227,
+          "line": 229,
           "kind": "await",
           "callee": "Promise.all()"
         },
         {
           "id": "deliverAnnotations:await:client.request():1",
-          "line": 232,
+          "line": 234,
           "kind": "await",
           "callee": "client.request()"
         },
         {
           "id": "deliverAnnotations:handoff:client.request:1",
-          "line": 232,
+          "line": 234,
           "kind": "handoff",
           "callee": "client.request"
         },
         {
           "id": "deliverAnnotations:await:promptAnnotation():1",
-          "line": 241,
+          "line": 243,
           "kind": "await",
           "callee": "promptAnnotation()"
         },
         {
           "id": "mountClient:await:artifactDocuments.dispose():1",
-          "line": 295,
+          "line": 297,
           "kind": "await",
           "callee": "artifactDocuments.dispose()"
         },
         {
           "id": "add:await:client.request():1",
-          "line": 356,
+          "line": 358,
           "kind": "await",
           "callee": "client.request()"
         },
         {
           "id": "add:handoff:client.request:1",
-          "line": 356,
+          "line": 358,
           "kind": "handoff",
           "callee": "client.request"
         },
         {
           "id": "getAppApprovals:handoff:client.request().then:1",
-          "line": 361,
+          "line": 363,
           "kind": "handoff",
           "callee": "client.request().then"
         },
         {
           "id": "getAppApprovals:handoff:client.request:1",
-          "line": 361,
+          "line": 363,
           "kind": "handoff",
           "callee": "client.request"
         },
         {
           "id": "removeAppApproval:handoff:client.request().then:1",
-          "line": 362,
+          "line": 364,
           "kind": "handoff",
           "callee": "client.request().then"
         },
         {
           "id": "removeAppApproval:handoff:client.request:1",
-          "line": 362,
+          "line": 364,
           "kind": "handoff",
           "callee": "client.request"
         },
         {
           "id": "getPendingAppApprovals:handoff:client.request().then:1",
-          "line": 363,
+          "line": 365,
           "kind": "handoff",
           "callee": "client.request().then"
         },
         {
           "id": "getPendingAppApprovals:handoff:client.request:1",
-          "line": 363,
+          "line": 365,
           "kind": "handoff",
           "callee": "client.request"
         },
         {
           "id": "prepareRecovery:handoff:client.request:1",
-          "line": 380,
-          "kind": "handoff",
-          "callee": "client.request"
-        },
-        {
-          "id": "retryRecovery:handoff:client.request:1",
-          "line": 381,
-          "kind": "handoff",
-          "callee": "client.request"
-        },
-        {
-          "id": "confirmRecovery:handoff:client.request:1",
           "line": 382,
           "kind": "handoff",
           "callee": "client.request"
         },
         {
+          "id": "retryRecovery:handoff:client.request:1",
+          "line": 383,
+          "kind": "handoff",
+          "callee": "client.request"
+        },
+        {
+          "id": "confirmRecovery:handoff:client.request:1",
+          "line": 384,
+          "kind": "handoff",
+          "callee": "client.request"
+        },
+        {
           "id": "read:await:Promise.all():1",
-          "line": 385,
+          "line": 387,
           "kind": "await",
           "callee": "Promise.all()"
         },
         {
           "id": "read:handoff:client.request:1",
-          "line": 385,
+          "line": 387,
           "kind": "handoff",
           "callee": "client.request"
         },
         {
           "id": "read:handoff:client.request:2",
-          "line": 385,
+          "line": 387,
           "kind": "handoff",
           "callee": "client.request"
         },
         {
+          "id": "read:await:desktopCapabilityStates():1",
+          "line": 388,
+          "kind": "await",
+          "callee": "desktopCapabilityStates()"
+        },
+        {
           "id": "connectBrowser:handoff:client.request:1",
-          "line": 390,
+          "line": 394,
           "kind": "handoff",
           "callee": "client.request"
         },
         {
           "id": "manageConnection:handoff:client.request:1",
-          "line": 391,
+          "line": 395,
           "kind": "handoff",
           "callee": "client.request"
         },
         {
           "id": "disconnectBrowser:handoff:client.request:1",
-          "line": 392,
+          "line": 396,
           "kind": "handoff",
           "callee": "client.request"
         },
         {
           "id": "forgetBrowser:handoff:client.request:1",
-          "line": 393,
+          "line": 397,
           "kind": "handoff",
           "callee": "client.request"
         },
         {
           "id": "showExtensionFiles:await:client.request():1",
-          "line": 395,
+          "line": 399,
           "kind": "await",
           "callee": "client.request()"
         },
         {
           "id": "showExtensionFiles:handoff:client.request:1",
-          "line": 395,
+          "line": 399,
           "kind": "handoff",
           "callee": "client.request"
         },
         {
           "id": "showExtensionFiles:await:desktop.files():1",
-          "line": 402,
+          "line": 406,
           "kind": "await",
           "callee": "desktop.files()"
         },
         {
           "id": "installBrowser:handoff:client.request:1",
-          "line": 409,
+          "line": 413,
           "kind": "handoff",
           "callee": "client.request"
         },
         {
           "id": "openPermissionSettings:handoff:client.request:1",
-          "line": 410,
+          "line": 414,
           "kind": "handoff",
           "callee": "client.request"
         },
         {
           "id": "requestPermission:handoff:client.request:1",
-          "line": 411,
+          "line": 415,
           "kind": "handoff",
           "callee": "client.request"
         },
         {
           "id": "revealPermissionHelper:handoff:client.request:1",
-          "line": 412,
+          "line": 416,
           "kind": "handoff",
           "callee": "client.request"
         },
         {
           "id": "dock:await:ctx.uiWorkspace.openSession():1",
-          "line": 418,
+          "line": 422,
           "kind": "await",
           "callee": "ctx.uiWorkspace.openSession()"
         },
         {
           "id": "report:handoff:client.request:1",
-          "line": 431,
+          "line": 435,
           "kind": "handoff",
           "callee": "client.request"
         },
         {
           "id": "mountClient:handoff:transport.start().then:1",
-          "line": 459,
+          "line": 464,
           "kind": "handoff",
           "callee": "transport.start().then"
         },
         {
           "id": "mountClient:await:starting.catch():1",
-          "line": 463,
+          "line": 468,
           "kind": "await",
           "callee": "starting.catch()"
         },
         {
           "id": "mountClient:await:dispose():1",
-          "line": 466,
+          "line": 471,
           "kind": "await",
           "callee": "dispose()"
         },
         {
           "id": "mountClient:await:artifactDocuments.dispose():2",
-          "line": 468,
+          "line": 473,
           "kind": "await",
           "callee": "artifactDocuments.dispose()"
         },
         {
           "id": "deliverDocument:await:promptAnnotation():1",
-          "line": 502,
+          "line": 512,
           "kind": "await",
           "callee": "promptAnnotation()"
         },
         {
           "id": "deliverImage:await:fetch():1",
-          "line": 520,
+          "line": 530,
           "kind": "await",
           "callee": "fetch()"
         },
         {
           "id": "deliverImage:await:response.blob():1",
-          "line": 522,
+          "line": 532,
           "kind": "await",
           "callee": "response.blob()"
         },
         {
           "id": "deliverImage:await:fetch():2",
-          "line": 525,
+          "line": 535,
           "kind": "await",
           "callee": "fetch()"
         },
         {
           "id": "deliverImage:await:response.blob():2",
-          "line": 527,
+          "line": 537,
           "kind": "await",
           "callee": "response.blob()"
         }
@@ -8019,7 +8051,7 @@
     {
       "file": "src/client/rea-locale.mjs",
       "contract": "resources",
-      "sha256": "425664e0ea732c2c47083cb515429211a356b812b5587d77d6a30ed694c6f812",
+      "sha256": "d91c476433deb49aebf4bb249b8ada1c09d1559f7a3039fd7d7d9637e3547257",
       "kind": "javascript",
       "sites": []
     },
@@ -8651,7 +8683,7 @@
     {
       "file": "src/client/settings-slot.jsx",
       "contract": "resources",
-      "sha256": "6b618c61e6f5dfd0421d2590d03db5f2c9b73594b8a873341001a09257baa8c2",
+      "sha256": "2764c9d26fd6867cbb4065d0046bbe6f60d7ab75ff23d2364f7701cc4771223b",
       "kind": "javascript",
       "sites": []
     },
@@ -9943,7 +9975,7 @@
     {
       "file": "src/dsh/browser-host.mjs",
       "contract": "sidebar",
-      "sha256": "f19892098a114c966bba493f918610d6d867d7ca8fd894ccc77321e39b19ad77",
+      "sha256": "1d79fcb48f3494355944e32930b84738e9e751cb59c9e34d700c43dc4afb0192",
       "kind": "javascript",
       "sites": [
         {
@@ -9990,229 +10022,229 @@
         },
         {
           "id": "newTab:await:creation():1",
-          "line": 153,
+          "line": 154,
           "kind": "await",
           "callee": "creation()"
         },
         {
           "id": "select:await:backend.listTargets():1",
-          "line": 169,
+          "line": 170,
           "kind": "await",
           "callee": "backend.listTargets()"
         },
         {
           "id": "select:await:request():1",
-          "line": 174,
+          "line": 175,
           "kind": "await",
           "callee": "request()"
         },
         {
           "id": "select:handoff:request:1",
-          "line": 174,
+          "line": 175,
           "kind": "handoff",
           "callee": "request"
         },
         {
           "id": "select:await:request():2",
-          "line": 178,
+          "line": 179,
           "kind": "await",
           "callee": "request()"
         },
         {
           "id": "select:handoff:request:2",
-          "line": 178,
+          "line": 179,
           "kind": "handoff",
           "callee": "request"
         },
         {
           "id": "verify:await:request():1",
-          "line": 184,
+          "line": 185,
           "kind": "await",
           "callee": "request()"
         },
         {
           "id": "verify:handoff:request:1",
-          "line": 184,
+          "line": 185,
           "kind": "handoff",
           "callee": "request"
         },
         {
           "id": "focus:handoff:request:1",
-          "line": 190,
+          "line": 191,
           "kind": "handoff",
           "callee": "request"
         },
         {
           "id": "preview:handoff:request:1",
-          "line": 192,
+          "line": 193,
           "kind": "handoff",
           "callee": "request"
         },
         {
           "id": "observe:handoff:request:1",
-          "line": 196,
+          "line": 197,
           "kind": "handoff",
           "callee": "request"
         },
         {
           "id": "abort:handoff:request().catch().then:2",
-          "line": 219,
+          "line": 220,
           "kind": "handoff",
           "callee": "request().catch().then"
         },
         {
           "id": "abort:handoff:request:2",
-          "line": 219,
+          "line": 220,
           "kind": "handoff",
           "callee": "request"
         },
         {
           "id": "act:await:creation():1",
-          "line": 226,
+          "line": 227,
           "kind": "await",
           "callee": "creation()"
         },
         {
           "id": "act:await:request():1",
-          "line": 227,
+          "line": 228,
           "kind": "await",
           "callee": "request()"
         },
         {
           "id": "act:handoff:request:1",
-          "line": 227,
+          "line": 228,
           "kind": "handoff",
           "callee": "request"
         },
         {
           "id": "act:await:interruption:1",
-          "line": 239,
+          "line": 240,
           "kind": "await",
           "callee": "interruption"
         },
         {
           "id": "releaseTarget:await:request():1",
-          "line": 258,
+          "line": 259,
           "kind": "await",
           "callee": "request()"
         },
         {
           "id": "releaseTarget:handoff:request:1",
-          "line": 258,
+          "line": 259,
           "kind": "handoff",
           "callee": "request"
         },
         {
           "id": "release:await:Promise.all():1",
-          "line": 279,
+          "line": 280,
           "kind": "await",
           "callee": "Promise.all()"
         },
         {
           "id": "release:await:backend.releaseTarget():1",
-          "line": 287,
+          "line": 288,
           "kind": "await",
           "callee": "backend.releaseTarget()"
         },
         {
           "id": "close:await:backend.release():1",
-          "line": 311,
+          "line": 312,
           "kind": "await",
           "callee": "backend.release()"
         },
         {
           "id": "revealTab:handoff:request:1",
-          "line": 324,
+          "line": 325,
           "kind": "handoff",
           "callee": "request"
         },
         {
           "id": "cursor:handoff:request:1",
-          "line": 330,
+          "line": 331,
           "kind": "handoff",
           "callee": "request"
         },
         {
           "id": "present:handoff:request:1",
-          "line": 335,
+          "line": 336,
           "kind": "handoff",
           "callee": "request"
         },
         {
           "id": "send:handoff:request:1",
-          "line": 338,
+          "line": 339,
           "kind": "handoff",
           "callee": "request"
         },
         {
           "id": "present:await:send():1",
-          "line": 341,
+          "line": 342,
           "kind": "await",
           "callee": "send()"
         },
         {
           "id": "present:handoff:send:1",
-          "line": 341,
+          "line": 342,
           "kind": "handoff",
           "callee": "send"
         },
         {
           "id": "present:await:send():2",
-          "line": 346,
+          "line": 347,
           "kind": "await",
           "callee": "send()"
         },
         {
           "id": "present:handoff:send:2",
-          "line": 346,
+          "line": 347,
           "kind": "handoff",
           "callee": "send"
         },
         {
           "id": "hidePresentation:await:request():1",
-          "line": 355,
+          "line": 356,
           "kind": "await",
           "callee": "request()"
         },
         {
           "id": "hidePresentation:handoff:request:1",
-          "line": 355,
+          "line": 356,
           "kind": "handoff",
           "callee": "request"
         },
         {
           "id": "closePresentations:await:Promise.all():1",
-          "line": 358,
+          "line": 359,
           "kind": "await",
           "callee": "Promise.all()"
         },
         {
           "id": "closePresentations:handoff:request:1",
-          "line": 359,
+          "line": 360,
           "kind": "handoff",
           "callee": "request"
         },
         {
           "id": "openTab:await:creation():1",
-          "line": 365,
+          "line": 366,
           "kind": "await",
           "callee": "creation()"
         },
         {
           "id": "handle:await:Promise():1",
-          "line": 450,
+          "line": 452,
           "kind": "await",
           "callee": "Promise()"
         },
         {
           "id": "handle:promise:Promise:1",
-          "line": 450,
+          "line": 452,
           "kind": "promise",
           "callee": "Promise"
         },
         {
           "id": "handle:handoff:setTimeout:1",
-          "line": 454,
+          "line": 456,
           "kind": "handoff",
           "callee": "setTimeout"
         }
@@ -20283,7 +20315,7 @@
     {
       "file": "host/files.ts",
       "contract": "sidebar",
-      "sha256": "77dd05a32d41dd591377a2b7f1c150c7a9f0ad34b11a3429e975caf05cac2700",
+      "sha256": "715fa056c04db9eceea193d14cea937e099e767376090dbe5ece54cafbb84514",
       "kind": "javascript",
       "sites": [
         {
@@ -20305,182 +20337,188 @@
           "callee": "realpath().catch()"
         },
         {
+          "id": "operateOpenCUFile:await:shell.openPath():1",
+          "line": 23,
+          "kind": "await",
+          "callee": "shell.openPath()"
+        },
+        {
           "id": "operateOpenCUFile:await:app.getFileIcon():1",
-          "line": 24,
+          "line": 30,
           "kind": "await",
           "callee": "app.getFileIcon()"
         },
         {
-          "id": "operateOpenCUFile:await:shell.openPath():1",
-          "line": 30,
+          "id": "operateOpenCUFile:await:shell.openPath():2",
+          "line": 36,
           "kind": "await",
           "callee": "shell.openPath()"
         },
         {
           "id": "operateOpenCUFile:await:dialog.showSaveDialog():1",
-          "line": 40,
+          "line": 46,
           "kind": "await",
           "callee": "dialog.showSaveDialog()"
         },
         {
           "id": "operateOpenCUFile:await:realpath().catch():2",
-          "line": 44,
+          "line": 50,
           "kind": "await",
           "callee": "realpath().catch()"
         },
         {
           "id": "operateOpenCUFile:await:realpath():2",
-          "line": 44,
+          "line": 50,
           "kind": "await",
           "callee": "realpath()"
         },
         {
           "id": "operateOpenCUFile:await:mkdtemp():1",
-          "line": 48,
+          "line": 54,
           "kind": "await",
           "callee": "mkdtemp()"
         },
         {
           "id": "operateOpenCUFile:await:copyFile():1",
-          "line": 49,
+          "line": 55,
           "kind": "await",
           "callee": "copyFile()"
         },
         {
           "id": "operateOpenCUFile:await:rename():1",
-          "line": 49,
+          "line": 55,
           "kind": "await",
           "callee": "rename()"
         },
         {
           "id": "operateOpenCUFile:await:unlink().catch():1",
-          "line": 51,
+          "line": 57,
           "kind": "await",
           "callee": "unlink().catch()"
         },
         {
           "id": "operateOpenCUFile:await:rmdir():1",
-          "line": 52,
+          "line": 58,
           "kind": "await",
           "callee": "rmdir()"
         },
         {
           "id": "operateOpenCUFile:await:operateOpenCUFile():1",
-          "line": 62,
+          "line": 68,
           "kind": "await",
           "callee": "operateOpenCUFile()"
         },
         {
           "id": "operateOpenCUFile:handoff:LogicalExpression.then:1",
-          "line": 71,
+          "line": 77,
           "kind": "handoff",
           "callee": "LogicalExpression.then"
         },
         {
           "id": "operateOpenCUFile:await:open():1",
-          "line": 72,
+          "line": 78,
           "kind": "await",
           "callee": "open()"
         },
         {
           "id": "operateOpenCUFile:await:file.stat():1",
-          "line": 75,
+          "line": 81,
           "kind": "await",
           "callee": "file.stat()"
         },
         {
           "id": "operateOpenCUFile:await:file.readFile():1",
-          "line": 77,
+          "line": 83,
           "kind": "await",
           "callee": "file.readFile()"
         },
         {
           "id": "operateOpenCUFile:await:open():2",
-          "line": 79,
+          "line": 85,
           "kind": "await",
           "callee": "open()"
         },
         {
           "id": "operateOpenCUFile:await:output.writeFile():1",
-          "line": 80,
+          "line": 86,
           "kind": "await",
           "callee": "output.writeFile()"
         },
         {
           "id": "operateOpenCUFile:await:output.chmod():1",
-          "line": 80,
+          "line": 86,
           "kind": "await",
           "callee": "output.chmod()"
         },
         {
           "id": "operateOpenCUFile:await:output.sync():1",
-          "line": 80,
+          "line": 86,
           "kind": "await",
           "callee": "output.sync()"
         },
         {
           "id": "operateOpenCUFile:await:output.close():1",
-          "line": 80,
+          "line": 86,
           "kind": "await",
           "callee": "output.close()"
         },
         {
           "id": "operateOpenCUFile:await:stat():2",
-          "line": 81,
+          "line": 87,
           "kind": "await",
           "callee": "stat()"
         },
         {
           "id": "operateOpenCUFile:await:readFile():1",
-          "line": 82,
+          "line": 88,
           "kind": "await",
           "callee": "readFile()"
         },
         {
           "id": "operateOpenCUFile:await:rename():2",
-          "line": 83,
+          "line": 89,
           "kind": "await",
           "callee": "rename()"
         },
         {
           "id": "operateOpenCUFile:await:file.close():1",
-          "line": 86,
+          "line": 92,
           "kind": "await",
           "callee": "file.close()"
         },
         {
           "id": "operateOpenCUFile:await:unlink():1",
-          "line": 87,
+          "line": 93,
           "kind": "await",
           "callee": "unlink()"
         },
         {
           "id": "operateOpenCUFile:await:work:1",
-          "line": 92,
+          "line": 98,
           "kind": "await",
           "callee": "work"
         },
         {
           "id": "operateOpenCUFile:await:open():3",
-          "line": 96,
+          "line": 102,
           "kind": "await",
           "callee": "open()"
         },
         {
           "id": "operateOpenCUFile:await:file.stat():2",
-          "line": 98,
+          "line": 104,
           "kind": "await",
           "callee": "file.stat()"
         },
         {
           "id": "operateOpenCUFile:await:file.read():1",
-          "line": 104,
+          "line": 110,
           "kind": "await",
           "callee": "file.read()"
         },
         {
           "id": "operateOpenCUFile:await:file.close():2",
-          "line": 112,
+          "line": 118,
           "kind": "await",
           "callee": "file.close()"
         }

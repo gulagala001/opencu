@@ -2,11 +2,12 @@ import { createGuestDriver } from './guest-driver.mjs';
 import { inputReleased, sameIdentity } from '../protocol.mjs';
 import { restorePresentationImages } from '../presentation-images.mjs';
 
-export function createBrowserTransport(client, desktop, sidebar) {
+export function createBrowserTransport(client, desktop, sidebar, { browser = true } = {}) {
   const guests = new Map(), executing = new Set(), receivedCommands = new Set(), creations = new Map();
   let openTab, closeTab, sessions = () => [];
   let rendererId, connectionId, aborter, connectionAborter, loop, closing = false, connectionEpoch = 0, pendingPublish = Promise.resolve(), pendingSessions = Promise.resolve();
   let receivedSequence = 0;
+  let connected = false;
   let presentationFrames = [], presentationGeneration = 0, presentationSessions;
   const resetPresentationImages = () => { presentationGeneration++; presentationFrames = []; };
   function syncPresentationSessions() {
@@ -32,7 +33,7 @@ export function createBrowserTransport(client, desktop, sidebar) {
     catch (error) { console.error('OpenCU presentation lifecycle', error); }
   };
   const quiesce = () => {
-    closing = true; connectionEpoch++; resetPresentationImages(); aborter?.abort();
+    closing = true; connected = false; connectionEpoch++; resetPresentationImages(); aborter?.abort();
     for (const operation of creations.values()) operation.controller.abort();
   };
   const beginCreation = id => {
@@ -276,6 +277,7 @@ export function createBrowserTransport(client, desktop, sidebar) {
       };
     },
     get rendererId() { return rendererId; },
+    get connected() { return connected; },
     targetFor(sessionId, tabId) {
       const guest = [...guests.values()].find(item => item.target.sessionId === sessionId && item.target.sidebarTabId === tabId);
       if (!guest?.ready) throw new Error('The original sidebar page is not ready');
@@ -306,10 +308,11 @@ export function createBrowserTransport(client, desktop, sidebar) {
               if (needsRelease) { await releaseAllGuests({dismissDialogs: false}); needsRelease = false; }
               lifetime.signal.throwIfAborted();
               notifyPresentation('sessions', { sessionIds: sessions() });
-              const connected = await request('connect', { presentation: !!desktop?.presentation, presentationImages: 1, sessionIds: sessions() }, lifetime.signal);
+              const receipt = await request('connect', { browser, presentation: !!desktop?.presentation, presentationImages: 1, sessionIds: sessions() }, lifetime.signal);
               lifetime.signal.throwIfAborted(); receivedCommands.clear(); receivedSequence = 0;
-              connectionId = connected.connectionId;
+              connectionId = receipt.connectionId;
               await publish(); lifetime.signal.throwIfAborted(); reconnect = false;
+              connected = true;
               const work = pendingSessions.catch(() => undefined).then(() => request('sessions', { sessionIds: sessions() }, lifetime.signal));
               pendingSessions = work; void work.catch(error => console.error('OpenCU reconnected sessions', error));
             }
@@ -331,6 +334,7 @@ export function createBrowserTransport(client, desktop, sidebar) {
               executing.add(work);
             }
           } catch (error) {
+            connected = false;
             if (lifetime.signal.aborted) break;
             connectionEpoch++;
             connectionAborter.abort(Object.assign(new Error('The sidebar connection was replaced'), { code: 'BROWSER_HOST_DISCONNECTED' }));

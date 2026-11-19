@@ -4,7 +4,7 @@ import { createRoot } from 'react-dom/client';
 import { ReaProviders } from './rea-root.jsx';
 import { da as BrowserSettings, gi, Va } from './rea/browser-use-settings-61138c2e595e.js';
 import { jA as useLocation, _lt as Scope, jX as ThreadScope, h1 as RouteScope } from './rea/app-shared-2f2228189a8d.js';
-import { CapabilitySettings, CapabilityDetails, CapabilityProvider, initializeCapabilities } from './capability-settings.jsx';
+import { CapabilitySettings, CapabilityDetails, CapabilityProvider, DesktopAvailability, initializeCapabilities } from './capability-settings.jsx';
 import { services } from './rea-services.mjs';
 import styles from './rea-styles.css';
 import { adoptReaStyles, createReaPortal } from './portal-host.mjs';
@@ -17,7 +17,7 @@ function SettingsContent() {
     <Scope scope={RouteScope} value={route}><CapabilityProvider>
       {section ? <CapabilityDetails section={section[1] || section[2]} />
         : pathname === '/settings/computer-use' || pathname === '/settings/browser-use'
-          ? <div className="mx-auto flex w-full max-w-2xl flex-col gap-10"><CapabilitySettings /><BrowserSettings /></div> : <BrowserSettings />}
+          ? <div className="mx-auto flex w-full max-w-2xl flex-col gap-10"><DesktopAvailability /><CapabilitySettings /><BrowserSettings /></div> : <BrowserSettings />}
     </CapabilityProvider></Scope>
   </Scope>;
 }

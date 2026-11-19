@@ -190,6 +190,42 @@ export function ComputerControls() { return <Controls />; }
 export function BrowserControls() { return <Controls browser />; }
 export function CapabilitySettings() { return <ComputerSettings />; }
 
+const desktopRows = {
+  sidebar: 'AI control in the sidebar',
+  webpageAnnotations: 'Web page annotations',
+  documentPreview: 'Enhanced document previews and annotations',
+  imagePreview: 'Enhanced image previews and annotations',
+  floatingMonitor: 'Floating activity monitor',
+  extensionFolder: 'Open the Chrome / Edge extension folder',
+  workbenchLogin: 'DeepSeek Workbench persistent sign-in',
+  workbenchDownloads: 'DeepSeek Workbench downloads',
+};
+const desktopStatuses = {
+  available: 'Available',
+  disconnected: 'Not connected',
+  adapter: 'Desktop adapter required',
+  unavailable: 'Unavailable',
+  degraded: 'Limited',
+};
+
+export function DesktopAvailability() {
+  const { state } = React.useContext(Capabilities), intl = useIntl();
+  const text = (key, fallback) => intl.formatMessage({ id: `opencu.capabilities.${key}`, defaultMessage: fallback });
+  const capabilities = state?.desktopCapabilities;
+  if (!capabilities) return null;
+  const details = {
+    sidebar: state.inAppBrowser ? undefined : text('stockSidebar', 'Use the DSH browser manually. AI can use an available managed browser or a connected extension.'),
+    documentPreview: capabilities.documentPreview === 'available' ? undefined : text('stockFiles', 'The DSH workspace file tree and native previews remain available.'),
+    extensionFolder: capabilities.extensionFolder === 'degraded' ? text('extensionCopyPath', 'Copy the extension folder path from the Chrome / Edge connection page.') : undefined,
+    workbenchLogin: capabilities.workbenchLogin === 'degraded' ? text('stockWorkbenchLogin', 'Open the page in your system browser to reuse its sign-in.') : undefined,
+    workbenchDownloads: capabilities.workbenchDownloads === 'degraded' ? text('stockWorkbenchDownloads', 'Open the page in your system browser to download files.') : undefined,
+  };
+  return <Section><Section.Header title={text('desktopAvailability', 'Desktop features in this window')} /><Section.Content><Group>
+    {Object.entries(capabilities).map(([key, value]) => <Row key={key} label={text(key, desktopRows[key])}
+      description={details[key]} control={<span className="text-sm text-secondary">{text(`status.${value}`, desktopStatuses[value])}</span>} />)}
+  </Group></Section.Content></Section>;
+}
+
 export function useBrowserConnectionInputs() {
   const { state, error } = React.useContext(Capabilities), intl = useIntl();
   const connection = state?.connections[0], isLoading = !state && !error;
@@ -271,7 +307,9 @@ export function ConnectionInstallButton() {
 
 export function ConnectionStatus({ connected }) {
   const intl = useIntl(), { state } = React.useContext(Capabilities);
-  const message = intl.formatMessage(connected
+  const message = intl.formatMessage(state?.config?.extensionEnabled === false
+    ? { id: 'opencu.capabilities.status.disabled', defaultMessage: 'Disabled' }
+    : connected
     ? { id: 'opencu.capabilities.connected', defaultMessage: '{count} browser connections' }
     : { id: 'opencu.capabilities.disconnected', defaultMessage: 'Not connected' }, { count: state?.connections.length ?? 0 });
   // Connection presence is known; an offline extension's installation state is not.
