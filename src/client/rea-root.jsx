@@ -7,6 +7,7 @@ import * as Shared from './rea/app-shared-2f2228189a8d.js';
 import * as Initial from './rea/app-initial-c468e3fd7f91.js';
 import { sl as BrowserPanel, Il } from './rea/tab-content-6a1dfa5c5ac1.js';
 import { VNt as BrowserFindController, HNt as BrowserFindBar, UNt } from './rea/app-primary-5433e23a397e.js';
+import { N as initializePermissionDialog } from './rea/site-annotation-permission-dialog-5a46eeaa20cf.js';
 
 let queryClient;
 // DSH owns model authentication. This local plugin has no Codex cloud account or
@@ -16,6 +17,7 @@ const codexAuth = Object.freeze({ openAIAuth: null, authMethod: null, requiresAu
   accountId: null, userId: null, computeResidency: null });
 export function initializeRea() {
   Il(); UNt(); Shared.CHe(); Shared.ust(); Shared.DF(); Shared.gI(); Shared.RX(); Shared.g1(); Initial.uC(); Initial.jmc(); Initial.lDi();
+  initializePermissionDialog();
   queryClient ??= new Shared.lst();
   const stored = JSON.parse(localStorage.getItem('opencu:rea-state') || '{}');
   Shared.MLt(stored, (key, value) => {
@@ -66,6 +68,30 @@ function BrowserFindOverlay({ portal, visible, container }) {
     <div style={{ position: 'fixed', top: bounds.top + 42, right: Math.max(12, innerWidth - bounds.right + 12), zIndex: 55, maxWidth: Math.max(120, bounds.width - 24) }}>
       <BrowserFindBar controller={controller} />
     </div>, portal)}</BrowserFindController>;
+}
+
+function SiteInfoOverlay({ sessionId, tabId, visible, portal, report }) {
+  const host = services.browserHost, intl = Shared.lS();
+  const read = React.useCallback(() => host.siteInfoFor(sessionId, tabId), [host, sessionId, tabId]);
+  const value = React.useSyncExternalStore(host.subscribeSiteInfo, read, read);
+  React.useEffect(() => {
+    if (!visible) value?.close();
+    return () => value?.close();
+  }, [value, visible]);
+  if (!value || !visible) return null;
+  const title = intl.formatMessage({ id: 'thread.browser.viewSiteInformation', defaultMessage: 'View site information' });
+  const description = intl.formatMessage({ id: 'opencu.browser.stockSitePermissions',
+    defaultMessage: 'Website permissions such as camera and location are blocked in this sidebar. Open the site in your browser to manage its permissions.' });
+  const openLabel = intl.formatMessage({ id: 'browserSidebar.contextMenu.openExternalBrowser', defaultMessage: 'Open in external browser' });
+  return <Shared.qMi open size="compact" portalContainer={portal} onOpenChange={open => { if (!open) value.close(); }}>
+    <Shared.mNi>
+      <Shared._Ni><Shared.pNi title={<Shared.JMi>{title}</Shared.JMi>} subtitle={<Shared.YMi>
+        <span className="block break-all font-medium">{value.origin}</span>
+        <span className="mt-2 block">{description}</span>
+      </Shared.YMi>} /></Shared._Ni>
+      <Shared._Ni><Shared.hNi><Shared.r5 onClick={() => void value.openExternal().catch(report)}>{openLabel}</Shared.r5></Shared.hNi></Shared._Ni>
+    </Shared.mNi>
+  </Shared.qMi>;
 }
 
 function BrowserRoute({ sessionId, tabId, visible, container, portal }) {
@@ -124,6 +150,7 @@ function BrowserRoute({ sessionId, tabId, visible, container, portal }) {
         <BrowserPanel conversationId={sessionId} browserTabId={tabId} isVisible={visible} panelTarget="right" renderSlots={renderBrowserSlots} />
         <BrowserFindOverlay portal={portal} visible={visible} container={container} />
         <AnnotationOverlay sessionId={sessionId} tabId={tabId} portal={portal} visible={visible} />
+        <SiteInfoOverlay sessionId={sessionId} tabId={tabId} portal={portal} visible={visible} report={error => appScope.get(Shared.FI).danger(error.message)} />
       </Initial.lC.Provider>
     </Shared._lt>
   </Shared._lt>;

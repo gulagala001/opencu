@@ -20,6 +20,13 @@ const sameNavigationURL = (left, right) => {
 /** Translates REA's browser service into DSH's approved Electron guest leases. */
 export function createReaBrowserHost({ desktop, transport, client, sidebar, openSession, settings, history, downloads, deliverAnnotations, deliverScreenshot, createExtensionTab, focusSurface, isPagePresented }) {
   const editorListeners = new Set(), pageListeners = new Set(), retainedPages = new Map(), cursorMoves = new Map(), viewportWaits = new Map();
+  const permissionBridge = typeof desktop?.permissions === 'function';
+  const siteInfoListeners = new Set();
+  let siteInfo = null;
+  const publishSiteInfo = () => { for (const listener of siteInfoListeners) listener(); };
+  function closeSiteInfo(record) {
+    if (siteInfo?.record === record) siteInfo.close();
+  }
   const lifetime = new AbortController();
   let pageSnapshot = [], cursorSequence = 0;
   function finishCursor(sequence, error) {
@@ -281,7 +288,9 @@ export function createReaBrowserHost({ desktop, transport, client, sidebar, open
       update(record);
     };
     const navigationStarted = event => {
-      if (event.isMainFrame === false || event.isInPlace) return;
+      if (event.isMainFrame === false) return;
+      closeSiteInfo(record);
+      if (event.isInPlace) return;
       record.navigation = { generation: ++record.navigationGeneration, url: event.url, completed: false, failed: false };
       record.state = { ...record.state, navigationError: null };
       update(record);
@@ -330,7 +339,7 @@ export function createReaBrowserHost({ desktop, transport, client, sidebar, open
     });
     record.ready = record.ready.then(async () => {
       if (disposed || registrations.get(key) !== record) throw new Error('The browser guest was replaced before it became ready');
-      if (desktop.permissions) await desktop.permissions(lease.lease, 'configure', { ...ids, mountGeneration: args.mountGeneration ?? 0 });
+      if (permissionBridge) await desktop.permissions(lease.lease, 'configure', { ...ids, mountGeneration: args.mountGeneration ?? 0 });
       assertCurrent();
       const restore = restoreTargets.get(key);
       if (initialNavigation !== undefined) {
@@ -418,9 +427,9 @@ export function createReaBrowserHost({ desktop, transport, client, sidebar, open
         catch (error) { if (error.code !== 'TARGET_NOT_SELECTED') throw error; }
       } });
     const contextMenu = event => {
-      event.preventDefault();
       const pageUrl = element.getURL(), source = event.params;
-      if (!source || !desktop.permissions) return;
+      if (!source || !permissionBridge) return;
+      event.preventDefault();
       const params = Object.fromEntries(['x', 'y', 'formControlType', 'mediaType', 'linkURL', 'srcURL', 'selectionText', 'isEditable', 'hasImageContents'].map(key => [key, source[key]]));
       params.editFlags = { canCut: source.editFlags?.canCut === true, canCopy: source.editFlags?.canCopy === true, canPaste: source.editFlags?.canPaste === true };
       const intl = reaIntl(), defaults = { inspect: 'Inspect', back: 'Back', forward: 'Forward', reload: 'Reload', openLinkInNewTab: 'Open in new tab',
@@ -460,6 +469,7 @@ export function createReaBrowserHost({ desktop, transport, client, sidebar, open
     const refresh = () => update(record);
     const rendererExited = () => {
       if (registrations.get(key) !== record) return;
+      closeSiteInfo(record);
       record.recoveryFrame = true;
       record.annotations.invalidate();
       record.findQuery = ''; record.findRequestId = null;
@@ -546,6 +556,7 @@ export function createReaBrowserHost({ desktop, transport, client, sidebar, open
   }
   function releaseRecord(key, record) {
     if (record.release) return record.release;
+    closeSiteInfo(record);
     if (registrations.get(key) === record) registrations.delete(key);
     for (const [sequence, pending] of cursorMoves) if (pending.record === record) finishCursor(sequence, Object.assign(new Error('The browser guest is closing'), { code: 'CONTROL_STOPPED' }));
     record.release = Promise.resolve().then(async () => {
@@ -615,9 +626,13 @@ export function createReaBrowserHost({ desktop, transport, client, sidebar, open
   });
   const service = {
     ...extensions.service,
-    get siteToolsAvailable() { return typeof desktop?.automation === 'function'; },
-    get siteSettingsAvailable() { return typeof desktop?.permissions === 'function'; },
+    get siteToolsAvailable() { return !desktop?.stock && typeof desktop?.automation === 'function'; },
+    get siteSettingsAvailable() { return permissionBridge; },
     async siteSettings(operation = 'settings', args = {}) {
+      if (!permissionBridge) {
+        if (operation === 'settings') return [];
+        throw Object.assign(new Error('Website permissions cannot be changed in this browser tab.'), { code: 'SITE_PERMISSIONS_UNAVAILABLE' });
+      }
       const record = [...registrations.values()].find(record => record.element.isConnected);
       if (!record) {
         if (operation === 'settings') return [];
@@ -742,12 +757,15 @@ export function createReaBrowserHost({ desktop, transport, client, sidebar, open
       return { updateBounds(next) { bounds = next; }, [Symbol.dispose]() { window.removeEventListener('pointerup', onPointer, true); } };
     },
     subscribePermissionPrompts(args, listener) {
+      if (!permissionBridge) {
+        listener([]);
+        return Object.assign(Promise.resolve(), { [Symbol.dispose]() {} });
+      }
       let closed = false, timer, signature, failure;
       const poll = async () => {
         try {
           const record = await waitForGuest(args);
           if (closed) return;
-          if (!desktop?.permissions) throw new Error('This DSH host needs the OpenCU website permission adapter');
           const prompts = await desktop.permissions(record.lease.lease, 'list', {});
           if (closed) return;
           failure = undefined;
@@ -767,14 +785,37 @@ export function createReaBrowserHost({ desktop, transport, client, sidebar, open
       return pending;
     },
     async respondToPermissionPrompt(identity, response) {
+      if (!permissionBridge) return false;
       const record = get(identity);
       return desktop.permissions(record.lease.lease, 'respond', { ...identity, ...response });
     },
     async openSiteInfo(args) {
       const record = get(args);
-      if (!desktop?.permissions) throw new Error('This DSH host needs the OpenCU website permission adapter');
-      return desktop.permissions(record.lease.lease, 'siteInfo', { ...args, locale: reaIntl().locale });
+      if (permissionBridge) return desktop.permissions(record.lease.lease, 'siteInfo', { ...args, locale: reaIntl().locale });
+      const pageUrl = record.element.getURL();
+      if (!sameNavigationURL(pageUrl, args.siteUrl) || !/^https?:\/\//i.test(pageUrl)) return false;
+      siteInfo?.close();
+      const pending = Promise.withResolvers();
+      const value = {
+        record, origin: new URL(pageUrl).origin,
+        close() {
+          if (siteInfo !== value) return;
+          siteInfo = null; pending.resolve(false); publishSiteInfo();
+        },
+        async openExternal() {
+          if (siteInfo !== value || get(args) !== record || record.element.getURL() !== pageUrl) return;
+          value.close();
+          await openLink({ url: pageUrl, useExternalBrowser: true });
+        },
+      };
+      siteInfo = value; publishSiteInfo();
+      return pending.promise;
     },
+    siteInfoFor(conversationId, browserTabId) {
+      const ids = siteInfo?.record.ids;
+      return ids?.conversationId === conversationId && ids?.browserTabId === browserTabId ? siteInfo : null;
+    },
+    subscribeSiteInfo(listener) { siteInfoListeners.add(listener); return () => siteInfoListeners.delete(listener); },
     async registerWebviewHostSession({ rendererInstanceId }) { rendererSessions.add(rendererInstanceId); return true; },
     async registerWebviewHost(args) {
       if (disposed) throw new Error('OpenCU browser host closed');
@@ -828,8 +869,11 @@ export function createReaBrowserHost({ desktop, transport, client, sidebar, open
       const record = get(args);
       await record.ready;
       record.presented = args.presented === true;
-      if (!record.presented) for (const [sequence, pending] of cursorMoves) if (pending.record === record) finishCursor(sequence);
-      if (desktop.permissions) await desktop.permissions(record.lease.lease, 'configure', { ...record.ids, mountGeneration: args.mountGeneration });
+      if (!record.presented) {
+        closeSiteInfo(record);
+        for (const [sequence, pending] of cursorMoves) if (pending.record === record) finishCursor(sequence);
+      }
+      if (permissionBridge) await desktop.permissions(record.lease.lease, 'configure', { ...record.ids, mountGeneration: args.mountGeneration });
       if (args.presented) emit('browser-sidebar-webview-attached', { ...record.ids, mountGeneration: args.mountGeneration });
       return true;
     },
@@ -918,6 +962,7 @@ export function createReaBrowserHost({ desktop, transport, client, sidebar, open
     },
     async dispose() {
       disposed = true; lifetime.abort(new Error('OpenCU browser host closed'));
+      siteInfo?.close(); siteInfoListeners.clear();
       for (const unsubscribe of restorationDisposers) unsubscribe();
       window.removeEventListener('codex-message-from-view', onMessage);
       unsubscribeActivity(); extensions.dispose();

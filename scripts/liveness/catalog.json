@@ -7449,648 +7449,654 @@
     {
       "file": "src/client/rea-browser-host.mjs",
       "contract": "sidebar",
-      "sha256": "ca14eb0a2cf726fdbeca034b3fa844d6ff4cadbb1d2b93ab48191e1165f976d4",
+      "sha256": "0930ee029e0d02ac39db62b4ebeb995c5c2b939fbd66965b448f4808592d29f5",
       "kind": "javascript",
       "sites": [
         {
           "id": "moveCursor:promise:Promise:1",
-          "line": 38,
+          "line": 45,
           "kind": "promise",
           "callee": "Promise"
         },
         {
           "id": "moveCursor:handoff:setTimeout:1",
-          "line": 39,
+          "line": 46,
           "kind": "handoff",
           "callee": "setTimeout"
         },
         {
           "id": "createReaBrowserHost:await:waitForGuest():1",
-          "line": 72,
+          "line": 79,
           "kind": "await",
           "callee": "waitForGuest()"
         },
         {
           "id": "createReaBrowserHost:await:closePage():1",
-          "line": 75,
+          "line": 82,
           "kind": "await",
           "callee": "closePage()"
         },
         {
           "id": "closePage:await:closeSidebarTab():1",
-          "line": 80,
+          "line": 87,
           "kind": "await",
           "callee": "closeSidebarTab()"
         },
         {
           "id": "closePage:await:ticket.work.catch():1",
-          "line": 81,
+          "line": 88,
           "kind": "await",
           "callee": "ticket.work.catch()"
         },
         {
           "id": "closePage:await:releaseRecord():1",
-          "line": 82,
+          "line": 89,
           "kind": "await",
           "callee": "releaseRecord()"
         },
         {
           "id": "waitForGuest:handoff:existing.ready.then:1",
-          "line": 87,
+          "line": 94,
           "kind": "handoff",
           "callee": "existing.ready.then"
         },
         {
           "id": "waitForGuest:promise:Promise:1",
-          "line": 94,
+          "line": 101,
           "kind": "promise",
           "callee": "Promise"
         },
         {
           "id": "waitForGuest:handoff:setTimeout:1",
-          "line": 95,
+          "line": 102,
           "kind": "handoff",
           "callee": "setTimeout"
         },
         {
           "id": "focusPage:await:Promise():1",
-          "line": 124,
+          "line": 131,
           "kind": "await",
           "callee": "Promise()"
         },
         {
           "id": "focusPage:promise:Promise:1",
-          "line": 124,
+          "line": 131,
           "kind": "promise",
           "callee": "Promise"
         },
         {
           "id": "focusPage:handoff:setTimeout:1",
-          "line": 133,
+          "line": 140,
           "kind": "handoff",
           "callee": "setTimeout"
         },
         {
           "id": "focusPage:handoff:Promise.resolve().then:1",
-          "line": 138,
+          "line": 145,
           "kind": "handoff",
           "callee": "Promise.resolve().then"
         },
         {
           "id": "focusPage:await:waitForGuest():1",
-          "line": 146,
+          "line": 153,
           "kind": "await",
           "callee": "waitForGuest()"
         },
         {
           "id": "update:handoff:LogicalExpression.catch().then:1",
-          "line": 176,
+          "line": 183,
           "kind": "handoff",
           "callee": "LogicalExpression.catch().then"
         },
         {
           "id": "update:await:history.record():1",
-          "line": 177,
+          "line": 184,
           "kind": "await",
           "callee": "history.record()"
         },
         {
           "id": "inspectSiteTools:await:settings.readAll():1",
-          "line": 189,
+          "line": 196,
           "kind": "await",
           "callee": "settings.readAll()"
         },
         {
           "id": "inspectSiteTools:handoff:desktop.automation().then:1",
-          "line": 197,
+          "line": 204,
           "kind": "handoff",
           "callee": "desktop.automation().then"
         },
         {
           "id": "command:await:record.annotations.sync():1",
-          "line": 216,
+          "line": 223,
           "kind": "await",
           "callee": "record.annotations.sync()"
         },
         {
           "id": "command:await:ready:1",
-          "line": 223,
+          "line": 230,
           "kind": "await",
           "callee": "ready"
         },
         {
           "id": "command:await:waitForGuest():1",
-          "line": 225,
+          "line": 232,
           "kind": "await",
           "callee": "waitForGuest()"
         },
         {
           "id": "command:await:record.annotations.sync():2",
-          "line": 227,
+          "line": 234,
           "kind": "await",
           "callee": "record.annotations.sync()"
         },
         {
           "id": "command:await:record.annotations.sync():3",
-          "line": 228,
+          "line": 235,
           "kind": "await",
           "callee": "record.annotations.sync()"
         },
         {
           "id": "command:await:record.annotations.clear():1",
-          "line": 229,
+          "line": 236,
           "kind": "await",
           "callee": "record.annotations.clear()"
         },
         {
           "id": "command:await:record.annotations.send():1",
-          "line": 231,
+          "line": 238,
           "kind": "await",
           "callee": "record.annotations.send()"
         },
         {
           "id": "command:handoff:record.annotations.send:1",
-          "line": 231,
+          "line": 238,
           "kind": "handoff",
           "callee": "record.annotations.send"
         },
         {
           "id": "command:await:record.annotations.sync():4",
-          "line": 231,
+          "line": 238,
           "kind": "await",
           "callee": "record.annotations.sync()"
         },
         {
           "id": "command:await:element.loadURL():1",
-          "line": 233,
+          "line": 240,
           "kind": "await",
           "callee": "element.loadURL()"
         },
         {
           "id": "command:await:record.capture():1",
-          "line": 242,
+          "line": 249,
           "kind": "await",
           "callee": "record.capture()"
         },
         {
           "id": "command:await:fetch():1",
-          "line": 242,
+          "line": 249,
           "kind": "await",
           "callee": "fetch()"
         },
         {
           "id": "command:await:navigator.clipboard.write():1",
-          "line": 243,
+          "line": 250,
           "kind": "await",
           "callee": "navigator.clipboard.write()"
         },
         {
           "id": "command:await:response.blob():1",
-          "line": 243,
+          "line": 250,
           "kind": "await",
           "callee": "response.blob()"
         },
         {
           "id": "command:await:element.print():1",
-          "line": 253,
+          "line": 260,
           "kind": "await",
           "callee": "element.print()"
         },
         {
           "id": "initialPageLoad:await:load():1",
-          "line": 315,
+          "line": 324,
           "kind": "await",
           "callee": "load()"
         },
         {
           "id": "installGuest:promise:Promise:1",
-          "line": 325,
+          "line": 334,
           "kind": "promise",
           "callee": "Promise"
         },
         {
           "id": "installGuest:handoff:setTimeout:1",
-          "line": 326,
+          "line": 335,
           "kind": "handoff",
           "callee": "setTimeout"
         },
         {
           "id": "installGuest:handoff:record.ready.then:1",
-          "line": 331,
+          "line": 340,
           "kind": "handoff",
           "callee": "record.ready.then"
         },
         {
           "id": "installGuest:await:desktop.permissions():1",
-          "line": 333,
+          "line": 342,
           "kind": "await",
           "callee": "desktop.permissions()"
         },
         {
           "id": "installGuest:await:initialPageLoad():1",
-          "line": 337,
+          "line": 346,
           "kind": "await",
           "callee": "initialPageLoad()"
         },
         {
           "id": "installGuest:await:initialPageLoad():2",
-          "line": 340,
+          "line": 349,
           "kind": "await",
           "callee": "initialPageLoad()"
         },
         {
           "id": "installGuest:await:Promise():1",
-          "line": 360,
+          "line": 369,
           "kind": "await",
           "callee": "Promise()"
         },
         {
           "id": "installGuest:promise:Promise:2",
-          "line": 360,
+          "line": 369,
           "kind": "promise",
           "callee": "Promise"
         },
         {
           "id": "installGuest:handoff:setTimeout:2",
-          "line": 366,
+          "line": 375,
           "kind": "handoff",
           "callee": "setTimeout"
         },
         {
           "id": "installGuest:await:element.executeJavaScript():1",
-          "line": 370,
+          "line": 379,
           "kind": "await",
           "callee": "element.executeJavaScript()"
         },
         {
           "id": "installGuest:await:desktop.automation():1",
-          "line": 372,
+          "line": 381,
           "kind": "await",
           "callee": "desktop.automation()"
         },
         {
           "id": "installGuest:await:compositor.compose():1",
-          "line": 386,
+          "line": 395,
           "kind": "await",
           "callee": "compositor.compose()"
         },
         {
           "id": "installGuest:await:frame.decode():1",
-          "line": 388,
+          "line": 397,
           "kind": "await",
           "callee": "frame.decode()"
         },
         {
           "id": "saveImage:await:client.request():1",
-          "line": 414,
+          "line": 423,
           "kind": "await",
           "callee": "client.request()"
         },
         {
           "id": "saveImage:handoff:client.request:1",
-          "line": 414,
+          "line": 423,
           "kind": "handoff",
           "callee": "client.request"
         },
         {
           "id": "userActivity:await:client.request():1",
-          "line": 417,
+          "line": 426,
           "kind": "await",
           "callee": "client.request()"
         },
         {
           "id": "userActivity:handoff:client.request:1",
-          "line": 417,
+          "line": 426,
           "kind": "handoff",
           "callee": "client.request"
         },
         {
           "id": "contextMenu:handoff:desktop.permissions().then:1",
-          "line": 432,
+          "line": 441,
           "kind": "handoff",
           "callee": "desktop.permissions().then"
         },
         {
           "id": "contextMenu:await:desktop.automation():1",
-          "line": 438,
+          "line": 447,
           "kind": "await",
           "callee": "desktop.automation()"
         },
         {
           "id": "installGuest:await:record.annotations.dispose():1",
-          "line": 457,
+          "line": 466,
           "kind": "await",
           "callee": "record.annotations.dispose()"
         },
         {
           "id": "refreshTools:await:record.ready:1",
-          "line": 492,
+          "line": 502,
           "kind": "await",
           "callee": "record.ready"
         },
         {
           "id": "refreshTools:await:inspectSiteTools():1",
-          "line": 492,
+          "line": 502,
           "kind": "await",
           "callee": "inspectSiteTools()"
         },
         {
           "id": "refreshTools:handoff:setTimeout:1",
-          "line": 494,
+          "line": 504,
           "kind": "handoff",
           "callee": "setTimeout"
         },
         {
           "id": "installGuest:await:transport.attach():1",
-          "line": 509,
+          "line": 519,
           "kind": "await",
           "callee": "transport.attach()"
         },
         {
           "id": "installGuest:await:record.capture():1",
-          "line": 512,
+          "line": 522,
           "kind": "await",
           "callee": "record.capture()"
         },
         {
           "id": "installGuest:await:settings.readAll():1",
-          "line": 516,
+          "line": 526,
           "kind": "await",
           "callee": "settings.readAll()"
         },
         {
           "id": "installGuest:await:desktop.automation():2",
-          "line": 517,
+          "line": 527,
           "kind": "await",
           "callee": "desktop.automation()"
         },
         {
           "id": "installGuest:await:record.annotations.ensureInputMonitoring():1",
-          "line": 522,
+          "line": 532,
           "kind": "await",
           "callee": "record.annotations.ensureInputMonitoring()"
         },
         {
           "id": "releaseRecord:handoff:Promise.resolve().then:1",
-          "line": 551,
+          "line": 562,
           "kind": "handoff",
           "callee": "Promise.resolve().then"
         },
         {
           "id": "releaseRecord:await:cleanup():1",
-          "line": 554,
+          "line": 565,
           "kind": "await",
           "callee": "cleanup()"
         },
         {
           "id": "releaseRecord:await:record.releaseLease():1",
-          "line": 558,
+          "line": 569,
           "kind": "await",
           "callee": "record.releaseLease()"
         },
         {
           "id": "siteSettings:await:record.ready:1",
-          "line": 626,
+          "line": 641,
           "kind": "await",
           "callee": "record.ready"
         },
         {
           "id": "focusReference:handoff:client.request:1",
-          "line": 635,
+          "line": 650,
           "kind": "handoff",
           "callee": "client.request"
         },
         {
           "id": "focusReference:await:focusPage():1",
-          "line": 638,
+          "line": 653,
           "kind": "await",
           "callee": "focusPage()"
         },
         {
           "id": "getWebMcpInspectorData:await:waitForGuest():1",
-          "line": 640,
+          "line": 655,
           "kind": "await",
           "callee": "waitForGuest()"
         },
         {
           "id": "captureTabThumbnail:handoff:waitForGuest().then:1",
-          "line": 643,
+          "line": 658,
           "kind": "handoff",
           "callee": "waitForGuest().then"
         },
         {
           "id": "captureTabThumbnail:await:record.capture():1",
-          "line": 645,
+          "line": 660,
           "kind": "await",
           "callee": "record.capture()"
         },
         {
           "id": "downloadUrl:await:waitForGuest():1",
-          "line": 671,
+          "line": 686,
           "kind": "await",
           "callee": "waitForGuest()"
         },
         {
           "id": "downloadUrl:await:record.ready:1",
-          "line": 673,
+          "line": 688,
           "kind": "await",
           "callee": "record.ready"
         },
         {
           "id": "setAudioMuted:await:waitForGuest():1",
-          "line": 678,
+          "line": 693,
           "kind": "await",
           "callee": "waitForGuest()"
         },
         {
           "id": "renameTab:await:waitForGuest():1",
-          "line": 682,
+          "line": 697,
           "kind": "await",
           "callee": "waitForGuest()"
         },
         {
           "id": "newTab:await:waitForGuest():1",
-          "line": 692,
+          "line": 707,
           "kind": "await",
           "callee": "waitForGuest()"
         },
         {
           "id": "cloneTab:await:waitForGuest():1",
-          "line": 696,
+          "line": 711,
           "kind": "await",
           "callee": "waitForGuest()"
         },
         {
           "id": "cloneTab:await:desktop.automation():1",
-          "line": 698,
+          "line": 713,
           "kind": "await",
           "callee": "desktop.automation()"
         },
         {
           "id": "cloneTab:await:waitForGuest():2",
-          "line": 708,
+          "line": 723,
           "kind": "await",
           "callee": "waitForGuest()"
         },
         {
           "id": "sendAnnotations:await:record.annotations.send():1",
-          "line": 716,
+          "line": 731,
           "kind": "await",
           "callee": "record.annotations.send()"
         },
         {
           "id": "sendAnnotations:handoff:record.annotations.send:1",
-          "line": 716,
+          "line": 731,
           "kind": "handoff",
           "callee": "record.annotations.send"
         },
         {
           "id": "runPageCommand:await:command():1",
-          "line": 730,
+          "line": 745,
           "kind": "await",
           "callee": "command()"
         },
         {
           "id": "poll:await:waitForGuest():1",
-          "line": 748,
+          "line": 767,
           "kind": "await",
           "callee": "waitForGuest()"
         },
         {
           "id": "poll:await:desktop.permissions():1",
-          "line": 751,
+          "line": 769,
           "kind": "await",
           "callee": "desktop.permissions()"
         },
         {
           "id": "poll:handoff:setTimeout:1",
-          "line": 762,
+          "line": 780,
           "kind": "handoff",
           "callee": "setTimeout"
         },
         {
+          "id": "openExternal:await:openLink():1",
+          "line": 808,
+          "kind": "await",
+          "callee": "openLink()"
+        },
+        {
           "id": "registerWebviewHost:handoff:Promise.resolve().catch().then:1",
-          "line": 795,
+          "line": 836,
           "kind": "handoff",
           "callee": "Promise.resolve().catch().then"
         },
         {
           "id": "registerWebviewHost:await:releaseRecord():1",
-          "line": 798,
+          "line": 839,
           "kind": "await",
           "callee": "releaseRecord()"
         },
         {
           "id": "registerWebviewHost:await:desktop.acquireOpenCU():1",
-          "line": 801,
+          "line": 842,
           "kind": "await",
           "callee": "desktop.acquireOpenCU()"
         },
         {
           "id": "registerWebviewHost:await:desktop.acquireOpenCU():2",
-          "line": 801,
+          "line": 842,
           "kind": "await",
           "callee": "desktop.acquireOpenCU()"
         },
         {
           "id": "registerWebviewHost:await:desktop.automation():1",
-          "line": 808,
+          "line": 849,
           "kind": "await",
           "callee": "desktop.automation()"
         },
         {
           "id": "registerWebviewHost:await:downloads.attach():1",
-          "line": 812,
+          "line": 853,
           "kind": "await",
           "callee": "downloads.attach()"
         },
         {
           "id": "registerWebviewHost:await:installGuest():1",
-          "line": 815,
+          "line": 856,
           "kind": "await",
           "callee": "installGuest()"
         },
         {
           "id": "registerWebviewHost:await:releaseRecord():2",
-          "line": 820,
+          "line": 861,
           "kind": "await",
           "callee": "releaseRecord()"
         },
         {
           "id": "syncView:await:record.ready:1",
-          "line": 829,
+          "line": 870,
           "kind": "await",
           "callee": "record.ready"
         },
         {
           "id": "syncView:await:desktop.permissions():1",
-          "line": 832,
+          "line": 876,
           "kind": "await",
           "callee": "desktop.permissions()"
         },
         {
           "id": "disposeTab:await:ticket.work.catch():1",
-          "line": 838,
+          "line": 882,
           "kind": "await",
           "callee": "ticket.work.catch()"
         },
         {
           "id": "disposeTab:await:releaseRecord():1",
-          "line": 840,
+          "line": 884,
           "kind": "await",
           "callee": "releaseRecord()"
         },
         {
           "id": "respondToSiteAnnotationPermission:await:record.annotations.dispatch():1",
-          "line": 845,
+          "line": 889,
           "kind": "await",
           "callee": "record.annotations.dispatch()"
         },
         {
           "id": "respondToSiteAnnotationPermission:await:record.annotations.allowSite():1",
-          "line": 846,
+          "line": 890,
           "kind": "await",
           "callee": "record.annotations.allowSite()"
         },
         {
           "id": "setSiteAnnotationFeaturesEnabled:await:record.annotations.allowSite():1",
-          "line": 853,
+          "line": 897,
           "kind": "await",
           "callee": "record.annotations.allowSite()"
         },
         {
           "id": "setSiteAnnotationFeaturePreview:await:record.annotations.dispatch():1",
-          "line": 859,
+          "line": 903,
           "kind": "await",
           "callee": "record.annotations.dispatch()"
         },
         {
           "id": "setAnnotationPresentation:await:record.annotations.sync():1",
-          "line": 866,
+          "line": 910,
           "kind": "await",
           "callee": "record.annotations.sync()"
         },
         {
           "id": "waitForViewportSize:promise:Promise:1",
-          "line": 871,
+          "line": 915,
           "kind": "promise",
           "callee": "Promise"
         },
         {
           "id": "waitForViewportSize:handoff:setTimeout:1",
-          "line": 884,
+          "line": 928,
           "kind": "handoff",
           "callee": "setTimeout"
         },
         {
           "id": "dispose:await:Promise.allSettled():1",
-          "line": 926,
+          "line": 971,
           "kind": "await",
           "callee": "Promise.allSettled()"
         },
         {
           "id": "dispose:await:Promise.allSettled():2",
-          "line": 927,
+          "line": 972,
           "kind": "await",
           "callee": "Promise.allSettled()"
         }
@@ -8099,7 +8105,7 @@
     {
       "file": "src/client/rea-locale.mjs",
       "contract": "resources",
-      "sha256": "d91c476433deb49aebf4bb249b8ada1c09d1559f7a3039fd7d7d9637e3547257",
+      "sha256": "ee2adc6d576deda255f3ac37fd5743e1147e58fe5db921a5aa02a0752e8b2abc",
       "kind": "javascript",
       "sites": []
     },
@@ -8510,12 +8516,12 @@
     {
       "file": "src/client/rea-root.jsx",
       "contract": "resources",
-      "sha256": "a3a8d99098a73839a0743d20ec25e3fd277d10edb3624422852b5926917a1141",
+      "sha256": "abea810da01e9c4fdcc771bfdd08860852defaffa15bec3e2251674da8e391cc",
       "kind": "javascript",
       "sites": [
         {
           "id": "BrowserFindOverlay:handoff:setTimeout:1",
-          "line": 55,
+          "line": 57,
           "kind": "handoff",
           "callee": "setTimeout"
         }

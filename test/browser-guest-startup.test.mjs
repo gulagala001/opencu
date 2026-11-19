@@ -5,7 +5,7 @@ import vm from 'node:vm';
 import {readFile} from 'node:fs/promises';
 
 async function fixture({automation,ensureInputMonitoring=async()=>{}, acquire=async()=>({lease:'original',partition:'isolated'}), release}={}) {
-  const events=[], snapshots=new Map(), releases=[];
+  const events=[], snapshots=new Map(), releases=[], messages=[];
   let url='about:blank', configured=false, attached=false, registered=false, automate;
   const element=Object.assign(new EventTarget(), {
     isConnected:true,
@@ -21,7 +21,7 @@ async function fixture({automation,ensureInputMonitoring=async()=>{}, acquire=as
   const noop=()=>{};
   const stubs={
     './sidebar-occurrence.mjs': {closeSidebarTab},
-    './rea/app-shared-2f2228189a8d.js':{Ff:{dispatchHostMessage(value){if(value.snapshot)snapshots.set(value.conversationId+value.browserTabId,value.snapshot);}},WFt:()=>({danger:noop})},
+    './rea/app-shared-2f2228189a8d.js':{Ff:{dispatchHostMessage(value){messages.push(value);if(value.snapshot)snapshots.set(value.conversationId+value.browserTabId,value.snapshot);}},WFt:()=>({danger:noop})},
     './rea/app-initial-c468e3fd7f91.js':{AW:state},
     './rea/tab-content-6a1dfa5c5ac1.js':{jl:{}},
     './annotation-host.mjs':{createAnnotationHost:()=>({install:async()=>{},ensureInputMonitoring,invalidate:noop,subscribe:()=>noop,dispose:async()=>{}})},
@@ -39,11 +39,11 @@ async function fixture({automation,ensureInputMonitoring=async()=>{}, acquire=as
   const host=module.namespace.createReaBrowserHost({
     desktop:{automation,acquireOpenCU:acquire,release:release ?? (async lease=>releases.push(lease)),onOpenRequested:()=>noop},
     transport:{setTabOwner:noop,attach:async(_element,options)=>{automate=options.automate;attached=true;events.push('transport');return async()=>{};}},
-    client:{getSnapshot:()=>({sessions:[]}),subscribe:()=>noop},sidebar:{tabsIn:()=>[],mounted:{getSnapshot:()=> 'other'}},settings:{readAll:async()=>({values:{}})},history:{},
+    client:{getSnapshot:()=>({sessions:[]}),subscribe:()=>noop},sidebar:{tabsIn:()=>[],mounted:{getSnapshot:()=> 'other'}},settings:{readAll:async()=>({values:{}})},history:{record:async value=>value},
     downloads:{async attach(){await new Promise(resolve=>setTimeout(resolve,5));configured=true;events.push('downloads');return noop;}},
   });
   host.mountTab({sessionId:'s',tabId:'t',initialUrl:'file:///synthetic.html',signal:lifetime.signal});
-  return {host,events,releases,get automate(){return automate;},get state(){return {configured,attached,registered};}};
+  return {host,element,events,releases,messages,get automate(){return automate;},get state(){return {configured,attached,registered};}};
 }
 
 test('fast first navigation cannot outrun downloads setup, guest readiness or transport registration', async () => {
@@ -67,6 +67,32 @@ test('REA download arguments keep their source conversation after switching chat
     assert.equal(await f.host.service.downloadUrl({ conversationId: 's', url: 'https://example.test/file.zip' }), true);
     assert.deepEqual(f.events.at(-1), ['download', 'https://example.test/file.zip']);
   } finally { await f.host.dispose(); }
+});
+
+test('stock tabs never poll the unavailable permission bridge and dismiss site information on navigation', async () => {
+  const { host, element, messages } = await fixture();
+  const ids = { conversationId: 's', browserTabId: 't', rendererInstanceId: 'renderer' };
+  const updates = [];
+  const subscription = host.service.subscribePermissionPrompts(ids, prompts => updates.push([...prompts]));
+  try {
+    await host.service.registerWebviewHostSession(ids);
+    await host.service.registerWebviewHost(ids);
+    assert.deepEqual(updates, [[]]);
+    assert(!messages.some(message => message.type === 'browser-sidebar-command-error'));
+    assert.equal(host.service.siteSettingsAvailable, false);
+    assert.equal((await host.service.siteSettings()).length, 0);
+    await assert.rejects(host.service.siteSettings('setSitePermission'), { code: 'SITE_PERMISSIONS_UNAVAILABLE' });
+    assert.equal(await host.service.respondToPermissionPrompt(ids, { action: 'allow-this-time' }), false);
+    await element.loadURL('https://example.test/article');
+    const request = host.service.openSiteInfo({ ...ids, siteUrl: element.getURL() });
+    assert.equal(host.service.siteInfoFor('s', 't').origin, 'https://example.test');
+    element.dispatchEvent(Object.assign(new Event('did-start-navigation'), { isMainFrame: true, url: 'https://other.test' }));
+    assert.equal(await request, false);
+    assert.equal(host.service.siteInfoFor('s', 't'), null);
+  } finally {
+    subscription[Symbol.dispose]();
+    await host.dispose();
+  }
 });
 
 test('closed-state proof and cleanup reach the original lease when page monitoring is unavailable', async () => {
