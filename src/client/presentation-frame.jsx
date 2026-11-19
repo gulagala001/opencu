@@ -157,6 +157,11 @@ function MonitorFrameContent({ frame, index, count, focus, report, positioned = 
           alt={frame.title} title={frame.title} draggable={false} src={displayedImage.imageDataURL} style={{ backgroundColor: '#fff', height: '100%', maxHeight: positioned ? '100%' : 208, objectFit: 'contain' }} />}
     {!unavailable && status && <p role="status" style={{ position: 'absolute', bottom: 0, left: 0, right: 0, margin: 0, padding: '4px 6px',
       background: '#111c', color: '#fff', fontSize: 11, lineHeight: '15px', pointerEvents: 'none' }}>{status}</p>}
+    {ready && !unavailable && frame.cursor && <span data-opencu-monitor-cursor="" aria-hidden="true" style={{
+      position: 'absolute', left: `${frame.cursor.x * 100}%`, top: `${frame.cursor.y * 100}%`, transform: 'translate(-50%, -50%)',
+      width: 12, height: 12, border: '2px solid white', borderRadius: '50%', background: '#2563eb',
+      boxShadow: '0 0 0 1px #0009', pointerEvents: 'none',
+    }} />}
     {frame.completion && <PresentationCompletion key={frame.completion.id} completion={frame.completion} icon={frame.iconDataURL} reduced={reducedMotion} />}
     </div>
   </PresentationFrame>;

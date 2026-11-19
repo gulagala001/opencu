@@ -16,9 +16,9 @@ export async function desktopCapabilityStates({ desktop, guest, sidebar, connect
     sidebarProfile: 'unavailable',
     sidebarHistoryBranch: 'degraded',
     sidebarUpload: 'unavailable',
-    sidebarSiteTools: 'unavailable',
+    sidebarSiteTools: 'degraded',
     sidebarBackgroundInput: 'degraded',
-    floatingMonitorCursor: 'unavailable',
+    floatingMonitorCursor: attached(desktop?.presentation),
   });
   if (workbench) {
     let capabilities;

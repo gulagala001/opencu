@@ -218,7 +218,8 @@ const desktopStatuses = {
 };
 
 export function DesktopAvailability() {
-  const { state } = React.useContext(Capabilities), intl = useIntl();
+  const { state, run, pending, error } = React.useContext(Capabilities), intl = useIntl();
+  const [confirmClear, setConfirmClear] = React.useState(false), [profileCleared, setProfileCleared] = React.useState(false);
   const text = (key, fallback) => intl.formatMessage({ id: `opencu.capabilities.${key}`, defaultMessage: fallback });
   const capabilities = state?.desktopCapabilities;
   if (!capabilities) return null;
@@ -232,13 +233,28 @@ export function DesktopAvailability() {
     sidebarPermissions: text('stockSidebarPermissions', 'Open the site in your system browser to change its permissions.'),
     sidebarExtensions: text('stockSidebarExtensions', 'Manage extensions in Chrome or Edge.'),
     sidebarProfile: text('stockSidebarProfile', 'You can still clear OpenCU browsing and download history.'),
-    sidebarHistoryBranch: text('stockSidebarHistoryBranch', 'You can duplicate a page. Use Back and Forward in the original tab for its full history.'),
+    sidebarHistoryBranch: text('stockSidebarHistoryBranch', 'Use the sidebar back and forward buttons to revisit cross-site pages in the copied tab.'),
     sidebarUpload: text('stockSidebarUpload', 'Ask AI to open the site in the managed browser or an authorized Chrome / Edge connection.'),
+    sidebarSiteTools: text('stockSiteTools', 'Available when a page exposes WebMCP in the sidebar. You can also ask AI to use the independent Chromium for WebMCP.'),
     sidebarBackgroundInput: text('stockSidebarBackgroundInput', 'Basic mouse and keyboard controls are available in the sidebar.'),
   };
   return <Section><Section.Header title={text('desktopAvailability', 'Desktop features in this window')} /><Section.Content><Group>
     {Object.entries(capabilities).map(([key, value]) => <Row key={key} label={text(key, desktopRows[key])}
       description={details[key]} control={<span className="text-sm text-secondary">{text(`status.${value}`, desktopStatuses[value])}</span>} />)}
+    {state.browserProviders?.managed?.configured && state.browserProviders.managed.mode === 'managed_headless' &&
+      <Row label={text('managedProfile', 'Independent browser data')}
+        description={profileCleared ? text('managedProfileCleared', 'Site data and cache cleared.') :
+          text('managedProfileDescription', 'Clear site data and cache from the independent Chromium browser. This signs you out of sites in that browser.')}
+        control={confirmClear ? <div className="flex gap-2">
+          <Button disabled={!!pending} onClick={() => setConfirmClear(false)}>{text('managedProfileCancel', 'Cancel')}</Button>
+          <Button disabled={!!pending} onClick={async () => {
+            const receipt = await run('clear-managed-profile', () => services.capabilities.clearManagedProfile());
+            if (receipt?.cleared === true) { setProfileCleared(true); setConfirmClear(false); }
+          }}>{text('managedProfileConfirm', 'Clear data and cache')}</Button>
+        </div> : <Button disabled={!!pending} onClick={() => { setProfileCleared(false); setConfirmClear(true); }}>
+          {text('managedProfileButton', 'Clear…')}
+        </Button>} />}
+    {confirmClear && error && <Row label={<span role="alert">{error}</span>} />}
   </Group></Section.Content></Section>;
 }
 

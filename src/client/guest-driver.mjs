@@ -30,7 +30,7 @@ export function watchGuestClosure(element, driver, closed, report) {
   return () => { disposed = true; for (const event of ['close', 'destroyed']) element.removeEventListener(event, check); };
 }
 
-export function createGuestDriver(element, target, changed, focus, cursor, capture = () => element.capturePage(), automate) {
+export function createGuestDriver(element, target, changed, focus, cursor, capture = () => element.capturePage(), automate, tabHistory) {
   const keys = new Set(), buttons = new Set(), pending = new Set();
   let inputSequence = 0, position = { x: 0, y: 0 }, lastScreenshot, captureSequence = 0, generation = 0, documentGeneration = 0, moveSequence = 0, cancelNavigation;
   let exited = false, documentURL, urlRevision = 0;
@@ -303,8 +303,14 @@ export function createGuestDriver(element, target, changed, focus, cursor, captu
         }
 
         case 'navigate': await navigationStep(() => element.loadURL(args.url)); break;
-        case 'back': if (element.canGoBack()) await navigationStep(() => element.goBack()); break;
-        case 'forward': if (element.canGoForward()) await navigationStep(() => element.goForward()); break;
+        case 'back':
+          if (tabHistory?.canGo('back') ?? element.canGoBack())
+            await navigationStep(() => tabHistory ? tabHistory.go('back') : element.goBack());
+          break;
+        case 'forward':
+          if (tabHistory?.canGo('forward') ?? element.canGoForward())
+            await navigationStep(() => tabHistory ? tabHistory.go('forward') : element.goForward());
+          break;
         case 'reload': await navigationStep(() => element.reload()); break;
         case 'focus': case 'activate': await step(focus); break;
         case 'move': await move(args); break;

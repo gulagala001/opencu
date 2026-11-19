@@ -7,12 +7,13 @@ export function createStockPresentation(client, rendererId, platform) {
     stockPresentation: true,
     async presentation(operation, payload) {
       if (operation === 'sessions') { ownerSessions = payload.sessionIds; return { updated: true }; }
-      if (operation === 'cursor') return { visible: false };
+      if (operation === 'cursor') return active ? ask('cursor', payload) : { visible: false };
       if (operation === 'update') {
         const frames = payload.frames.filter(frame => ownerSessions.includes(frame.threadID));
         if (!frames.length && !active) return { visible: false };
-        active = frames.length > 0;
-        return ask('update', { ...payload, frames });
+        const result = await ask('update', { ...payload, frames });
+        active = result.visible === true;
+        return result;
       }
       if (!active && (operation === 'hide' || operation === 'close')) return { visible: false };
       const result = await ask(operation, payload);

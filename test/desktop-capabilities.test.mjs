@@ -3,6 +3,7 @@ import test from 'node:test';
 import { desktopCapabilityStates } from '../src/client/desktop-capabilities.mjs';
 import { createBrowserHost } from '../src/dsh/browser-host.mjs';
 import { createStockBrowserGuest } from '../src/client/stock-browser-guest.mjs';
+import { projectMonitorCursor } from '../src/dsh/native-presentation.mjs';
 
 test('a loaded plugin reports the actual stock desktop limits and Workbench fallbacks', async () => {
   const states = await desktopCapabilityStates({
@@ -33,26 +34,60 @@ test('partial adapters report the registered viewers and each Workbench capabili
   assert.equal((await desktopCapabilityStates({ ...options, connected: true })).floatingMonitor, 'available');
 });
 
-test('stock guest duplicates the current page and only exposes adjacent same-origin history', async () => {
+test('stock guest records committed cross-site history and retires the abandoned forward branch', async () => {
   const guest = createStockBrowserGuest({
     acquire: async () => ({ lease: 'fixture' }), release: async () => {}, onOpenRequested() {},
   }, 'fixture');
   const element = new EventTarget();
-  let adjacent = 'https://example.test/previous';
-  element.getURL = () => 'https://example.test/current';
-  element.executeJavaScript = async () => adjacent;
+  let index = 0, urls = ['about:blank#private-lease'];
+  element.getURL = () => urls[index];
+  element.canGoToOffset = offset => index + offset >= 0 && index + offset < urls.length;
   await guest.acquireOpenCU(element);
-  const snapshot = direction => guest.automation('fixture', 'navigationSnapshot', { direction });
-  const current = { index: 0, entries: [{ url: element.getURL() }], restorable: false };
-  assert.deepEqual(await snapshot(), current);
-  assert.deepEqual(await snapshot('back'), { index: 1, entries: [{ url: adjacent }, ...current.entries], restorable: false });
-  adjacent = 'https://another.example.test/';
-  assert.deepEqual(await snapshot('back'), current);
-  element.executeJavaScript = async () => {
-    element.dispatchEvent(new Event('did-navigate-in-page'));
-    return 'https://example.test/changed';
+  const snapshot = () => guest.automation('fixture', 'navigationSnapshot');
+  assert.deepEqual((await snapshot()).entries, [{ url: 'about:blank' }]);
+  urls.push('https://one.example.test/', 'https://two.example.test/');
+  for (index of [1, 2]) element.dispatchEvent(new Event('did-navigate'));
+  assert.deepEqual(await snapshot(), { index: 2, entries: [
+    { url: 'about:blank' }, { url: urls[1] }, { url: urls[2] },
+  ], restorable: true });
+  index = 1; element.dispatchEvent(new Event('did-navigate'));
+  assert.equal((await snapshot()).entries[2].url, urls[2]);
+  urls = [urls[1]]; index = 0; element.dispatchEvent(new Event('did-navigate'));
+  assert.deepEqual((await snapshot()).entries, [{ url: urls[0] }]);
+});
+
+test('a cloned sidebar history navigates only the selected cross-site entry', async () => {
+  const guest = createStockBrowserGuest({
+    acquire: async () => ({ lease: 'clone' }), release: async () => {}, onOpenRequested() {},
+  }, 'fixture');
+  const element = new EventTarget(), actual = ['about:blank#clone'], loads = [];
+  element.canGoToOffset = offset => actual.length - 1 + offset >= 0 && offset <= 0;
+  element.getURL = () => actual.at(-1);
+  element.loadURL = async url => {
+    loads.push(url); actual.push(url); element.dispatchEvent(new Event('did-navigate'));
   };
-  await assert.rejects(snapshot('forward'), /navigated/);
+  await guest.acquireOpenCU(element);
+  const entries = ['https://first.example.test/', 'https://second.example.test/', 'https://third.example.test/'].map(url => ({ url }));
+  await guest.automation('clone', 'prepareNavigation', { entries, index: 1 });
+  assert.deepEqual(loads, []);
+  await guest.automation('clone', 'finishNavigation');
+  const history = guest.history('clone');
+  assert.deepEqual(loads, [entries[1].url]);
+  assert.equal(history.canGo('back'), true);
+  assert.equal(history.canGo('forward'), true);
+  await history.go('back');
+  assert.equal(history.canGo('back'), false);
+  assert.deepEqual(history.snapshot(), { index: 0, entries, restorable: true });
+  assert.deepEqual(loads, [entries[1].url, entries[0].url]);
+});
+
+test('monitor cursor accepts only positions within the visible target occurrence', () => {
+  const frames = [{ presentationID: 'window', visibilityKey: 'current' }];
+  const cursor = { visible: true, target: { id: 'window' }, bounds: { x: 90, y: 90, width: 200, height: 100 }, x: 140, y: 140 };
+  assert.deepEqual(projectMonitorCursor(cursor, frames), { targetId: 'window', visibilityKey: 'current', x: .25, y: .5 });
+  assert.equal(projectMonitorCursor({ ...cursor, x: 800 }, frames), null);
+  assert.equal(projectMonitorCursor({ ...cursor, visible: false }, frames), null);
+  assert.equal(projectMonitorCursor(cursor, []), null);
 });
 
 test('a monitor-only renderer can present without becoming a browser provider', async t => {

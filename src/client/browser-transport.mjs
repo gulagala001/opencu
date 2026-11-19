@@ -355,13 +355,13 @@ export function createBrowserTransport(client, desktop, sidebar, { browser = tru
         }
       })();
     },
-    async attach(element, { sessionId, tabId, focus, cursor, capture, automate, capabilities }) {
+    async attach(element, { sessionId, tabId, focus, cursor, capture, automate, capabilities, tabHistory }) {
       if (!rendererId || closing) throw new Error('Start the sidebar transport before attaching a guest');
       const guestId = crypto.randomUUID();
       const target = { id: `dsh:${rendererId}:${guestId}`, identity: { rendererId, guestId, sessionId, tabId },
         sessionId, sidebarTabId: tabId, backend: 'browser', provider: 'dsh', kind: 'tab', browserId: `dsh:${rendererId}`,
         capabilities: capabilities ?? ['ax', 'screenshot', 'navigation', 'navigationWaits', 'tabs', 'focus', 'mouse', 'keyboard', 'uploads', 'downloads', 'downloadEvents', 'hitTest', 'getDOM', 'designTweak'] };
-      const guest = { element, target, focus, ready: false, lifetime: new AbortController(), driver: createGuestDriver(element, target, publish, focus, cursor, capture, automate) };
+      const guest = { element, target, focus, ready: false, lifetime: new AbortController(), driver: createGuestDriver(element, target, publish, focus, cursor, capture, automate, tabHistory) };
       guests.set(guestId, guest);
       const update = () => { guest.ready = true; void publish(); };
       const events = ['dom-ready', 'did-navigate', 'did-navigate-in-page', 'page-title-updated'];

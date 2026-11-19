@@ -220,7 +220,7 @@ function mountClient(ctx, entry) {
   const history = createBrowserHistoryHost(client, desktop);
   ctx.effect(() => () => history.dispose(), 'opencu: browsing history and address suggestions');
   const downloads = createDownloadsHost({ desktop, client, settings, downloadUrl: url => host.service.downloadUrl(url) });
-  const host = (guest?.surface ? createBrowserSurfaces : createReaBrowserHost)({ desktop: guest, transport, client, sidebar: ctx.sidebarRight, openSession: id => ctx.uiWorkspace.openSession(id), settings, history, downloads,
+  const host = (guest?.surface ? createBrowserSurfaces : createReaBrowserHost)({ desktop: guest, transport, client, sidebar: ctx.sidebarRight, openSession: id => ctx.uiWorkspace.openSession(id), settings, history, downloads, stockMonitor: stockPresentation?.presentation,
     async deliverScreenshot(conversationId, dataURL, title) {
       const mediaType = dataURL.slice(5, dataURL.indexOf(';')), extension = mediaType.split('/')[1]?.replace('jpeg', 'jpg') || 'png';
       addImageDrafts(conversationId, [{ mediaType, data: dataURL.slice(dataURL.indexOf(',') + 1), name: `${title || 'screenshot'}.${extension}` }]);
@@ -386,6 +386,7 @@ function mountClient(ctx, entry) {
     },
     capabilities: {
       prepareRecovery: () => client.request('recovery/prepare'),
+      clearManagedProfile: () => client.request('browserProfile/clear', { dataTypes: ['siteData', 'cache'], confirmed: true }),
       retryRecovery: (nonce, targetId) => client.request('recovery/retry', { nonce, targetId }),
       confirmRecovery: (nonce, targetId) => client.request('recovery/confirm', { nonce, targetId, confirmedClosed: true }),
       downloadExtension: signal => downloadExtensionZip(signal),

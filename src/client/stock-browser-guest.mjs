@@ -1,4 +1,6 @@
 import { loadPageSource } from './annotation-host.mjs';
+import { createStockTabHistory } from './stock-tab-history.mjs';
+import { createPageSiteTools } from '../browser/page-site-tools.mjs';
 
 export const stockBrowserCapabilities = ['screenshot', 'navigation', 'tabs', 'focus', 'mouse', 'keyboard'];
 
@@ -19,7 +21,9 @@ function unsupported(operation) {
 /** Use the public methods of the guest issued by the stock desktop bridge. */
 function bindGuest(element) {
   const pressed = new Map();
+  const history = createStockTabHistory(element);
   let pending = Promise.resolve(), revision = 0, closed = false, documentId = crypto.randomUUID(), navigation = 0;
+  const siteTools = createPageSiteTools(element, () => `${documentId}:${navigation}:${revision}`, () => documentId);
   element.addEventListener('did-start-navigation', event => { if (event.isMainFrame !== false && !event.isInPlace) navigation++; });
   element.addEventListener('did-navigate-in-page', event => { if (event.isMainFrame !== false) navigation++; });
   element.addEventListener('did-navigate', () => { documentId = crypto.randomUUID(); });
@@ -63,7 +67,7 @@ function bindGuest(element) {
     return { released: true, ...(closed ? { closed: true, retired: true } : {}) };
   };
   const keyFor = event => event.keyCode ?? (event.type === 'mouseDown' || event.type === 'mouseUp' ? event.button : null);
-  return async (operation, args = {}) => {
+  return { history, dispose: history.dispose, async operate(operation, args = {}) {
     switch (operation) {
       case 'capture': {
         const image = await element.capturePage();
@@ -82,25 +86,9 @@ function bindGuest(element) {
           return { url: element.getURL(), documentId, navigationId: String(navigation), readyState: 'loading' };
         return { ...state, documentId: expected, navigationId };
       }
-      case 'navigationSnapshot': {
-        const expected = documentId, revision = navigation, url = element.getURL();
-        // Navigation API entries are same-origin. Use the native current URL
-        // for ordinary duplication and never infer a hidden cross-origin URL.
-        if (!args.direction) return { index: 0, entries: [{ url }], restorable: false };
-        const adjacent = await element.executeJavaScript(`(() => {
-          const navigation = window.navigation, current = navigation?.currentEntry;
-          if (!current || current.url !== location.href) return null;
-          const entry = navigation.entries().find(entry => entry.index === current.index + ${args.direction === 'back' ? -1 : 1});
-          return entry?.url ?? null;
-        })()`);
-        if (expected !== documentId || revision !== navigation || url !== element.getURL())
-          throw new Error('The browser navigated while reading its history');
-        if (typeof adjacent !== 'string' || !URL.canParse(adjacent) || new URL(adjacent).origin !== new URL(url).origin
-          || !['http:', 'https:'].includes(new URL(adjacent).protocol)) return { index: 0, entries: [{ url }], restorable: false };
-        return args.direction === 'back'
-          ? { index: 1, entries: [{ url: adjacent }, { url }], restorable: false }
-          : { index: 0, entries: [{ url }, { url: adjacent }], restorable: false };
-      }
+      case 'navigationSnapshot': return history.snapshot();
+      case 'prepareNavigation': return history.prepare(args);
+      case 'finishNavigation': return history.finish();
       case 'observe': {
         const state = await pageState();
         const visiblePage = args.format === 'screenshot' ? null : await snapshot({});
@@ -133,11 +121,13 @@ function bindGuest(element) {
         return enqueue(args.inputDocumentId, async () => { await element.insertText(args.text); return { dispatched: true }; });
       case 'releaseInput': return release();
       case 'closedState': return closed ? { closed: true, released: true, retired: true } : { closed: false };
-      case 'cancelUpload': case 'cancelSiteTool': return { cancelled: false };
-      case 'siteTools': return { tools: [], available: false };
+      case 'cancelUpload': return { cancelled: false };
+      case 'cancelSiteTool': return siteTools.cancel(args.requestId);
+      case 'siteTools': return siteTools.list();
+      case 'invokeSiteTool': return siteTools.invoke(args);
       default: return unsupported(operation);
     }
-  };
+  } };
 }
 
 export function createStockBrowserGuest(bridge, workspace) {
@@ -151,11 +141,12 @@ export function createStockBrowserGuest(bridge, workspace) {
       return reservation;
     },
     onOpenRequested: (...args) => bridge.onOpenRequested(...args),
-    async release(lease) { await bridge.release(lease); guests.delete(lease); },
+    history: lease => guests.get(lease)?.history,
+    async release(lease) { await bridge.release(lease); guests.get(lease)?.dispose(); guests.delete(lease); },
     automation(lease, operation, args) {
       const guest = guests.get(lease);
       if (!guest) throw new Error('The original browser guest is unavailable');
-      return guest(operation, args);
+      return guest.operate(operation, args);
     },
   };
 }

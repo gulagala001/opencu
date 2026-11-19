@@ -34,7 +34,7 @@ const report = event => bridge.postMessage(event);
 const focus = targetId => report({ type: 'focus', targetId });
 const close = frame => report({ type: 'hide-target', sessionId: frame.threadID, targetId: frame.presentationID, visibilityKey: frame.visibilityKey });
 connectPresentationInteraction(mount, report);
-function Surface({ frames, motion, exitGeneration, reset, transferId, controlWhite = 1 }) {
+function Surface({ frames, cursor, motion, exitGeneration, reset, transferId, controlWhite = 1 }) {
   const reducedMotion = useReducedMotion();
   React.useEffect(() => { report({ type: 'motion-preference', reducedMotion }); }, [reducedMotion]);
   React.useEffect(() => {
@@ -50,7 +50,8 @@ function Surface({ frames, motion, exitGeneration, reset, transferId, controlWhi
     return () => cancelAnimationFrame(animation);
   }, [transferId]);
   return <div data-pip-surface="" inert={!!transferId} className="pointer-events-auto relative h-full" style={{ '--pip-control-color': controlWhite ? '#fff' : '#111', '--pip-control-halo': controlWhite ? '#0009' : '#fff9' }}>
-    <MonitorStack key={reset ?? 0} frames={frames} motion={motion} transferring={!!transferId} focus={focus} report={report} close={close}
+    <MonitorStack key={reset ?? 0} frames={frames.map(frame => cursor?.targetId === frame.presentationID && cursor.visibilityKey === frame.visibilityKey
+      ? { ...frame, cursor } : frame)} motion={motion} transferring={!!transferId} focus={focus} report={report} close={close}
       onEmpty={() => report({ type: 'exit-complete', generation: exitGeneration, revision: motion?.exitRevision })} />
   </div>;
 }

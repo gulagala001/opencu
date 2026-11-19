@@ -18,7 +18,7 @@ const sameNavigationURL = (left, right) => {
 };
 
 /** Translates REA's browser service into DSH's approved Electron guest leases. */
-export function createReaBrowserHost({ desktop, transport, client, sidebar, openSession, settings, history, downloads, deliverAnnotations, deliverScreenshot, createExtensionTab, focusSurface, isPagePresented }) {
+export function createReaBrowserHost({ desktop, transport, client, sidebar, openSession, settings, history, downloads, deliverAnnotations, deliverScreenshot, createExtensionTab, focusSurface, isPagePresented, stockMonitor }) {
   const editorListeners = new Set(), pageListeners = new Set(), retainedPages = new Map(), cursorMoves = new Map(), viewportWaits = new Map();
   const permissionBridge = typeof desktop?.permissions === 'function';
   const siteInfoListeners = new Set();
@@ -36,6 +36,18 @@ export function createReaBrowserHost({ desktop, transport, client, sidebar, open
     error ? pending.reject(error) : pending.resolve();
   }
   function moveCursor(record, state) {
+    if (stockMonitor && (!record.presented || !state.visible)) {
+      if (state.visible) {
+        const { conversationId, browserTabId } = record.ids;
+        try { record.monitorTargetId = transport.targetFor(conversationId, browserTabId).id; }
+        catch { record.monitorTargetId = undefined; }
+      }
+      if (record.monitorTargetId) {
+        const { width, height } = record.element.getBoundingClientRect();
+        void stockMonitor('cursor', { ...state, targetId: record.monitorTargetId, bounds: { x: 0, y: 0, width, height } })
+          .catch(error => console.error('OpenCU native monitor cursor', error));
+      }
+    }
     if (!state.visible || !record.presented) {
       for (const [sequence, pending] of cursorMoves) if (pending.record === record) finishCursor(sequence);
       Initial.AW.setBrowserUseCursorState(record.ids.conversationId, record.ids.browserTabId, state);
@@ -166,7 +178,10 @@ export function createReaBrowserHost({ desktop, transport, client, sidebar, open
       const url = record.state.navigationError?.url || element.getURL();
       metadata = { ...jl, ...record.state, tabType: url === 'about:blank' || url.startsWith('about:blank#') ? 'new-tab-page' : 'web', url, committedUrl: url,
         title: savedTab(keyFor(record.ids.conversationId, record.ids.browserTabId))?.customTitle || element.getTitle(),
-        isLoading: record.state.navigationError ? false : element.isLoading(), canGoBack: element.canGoBack(), canGoForward: element.canGoForward(), zoomPercent: Math.round(element.getZoomFactor() * 100),
+        isLoading: record.state.navigationError ? false : element.isLoading(),
+        canGoBack: record.tabHistory?.canGo('back') ?? element.canGoBack(),
+        canGoForward: record.tabHistory?.canGo('forward') ?? element.canGoForward(),
+        zoomPercent: Math.round(element.getZoomFactor() * 100),
         isAudioMuted: element.isAudioMuted(), isAudible: element.isCurrentlyAudible() };
     } catch { return; /* Guest has not reached dom-ready. */ }
     record.state = metadata;
@@ -192,7 +207,7 @@ export function createReaBrowserHost({ desktop, transport, client, sidebar, open
     emit('browser-sidebar-state', { ...record.ids, snapshot: metadata });
   };
   async function inspectSiteTools(record) {
-    if (!desktop?.automation || desktop.stock) return { tools: [], available: false };
+    if (!desktop?.automation) return { tools: [], available: false };
     const policy = (await settings.readAll()).values[siteToolsPolicyKey];
     if (!siteToolsAllowed(policy, record.element.getURL())) {
       record.state = { ...record.state, webMcpTools: [], siteToolsAvailability: { ...record.state.siteToolsAvailability, webMcp: 'unavailable' } };
@@ -238,8 +253,8 @@ export function createReaBrowserHost({ desktop, transport, client, sidebar, open
         await record.annotations.send(); await record.annotations.sync({ interactionMode: 'browse' }); break;
       case 'refresh-cursor': element.sendInputEvent({ type: 'mouseMove', x: 0, y: 0 }); break;
       case 'navigate': await element.loadURL(action.url); break;
-      case 'go-back': element.goBack(); break;
-      case 'go-forward': element.goForward(); break;
+      case 'go-back': if (record.tabHistory) await record.tabHistory.go('back'); else element.goBack(); break;
+      case 'go-forward': if (record.tabHistory) await record.tabHistory.go('forward'); else element.goForward(); break;
       case 'reload': element.reload(); break;
       case 'stop-loading': element.stop(); break;
       case 'focus': element.focus(); break;
@@ -280,6 +295,7 @@ export function createReaBrowserHost({ desktop, transport, client, sidebar, open
   }
   async function installGuest(args, key, record, initialNavigation, check) {
     const { ids, lease, host, element } = record;
+    record.tabHistory = desktop.history?.(lease.lease);
     const navigationFailed = (url, errorCode, message) => {
       const failure = { code: 'BROWSER_NAVIGATION_FAILED', errorCode, message, url };
       if (record.navigation) record.navigation.failed = true;
@@ -517,6 +533,7 @@ export function createReaBrowserHost({ desktop, transport, client, sidebar, open
     element.addEventListener('found-in-page', found);
     record.cleanup.push(() => element.removeEventListener('found-in-page', found));
     const detach = await transport.attach(element, { sessionId: args.conversationId, tabId: args.browserTabId, capabilities: desktop.browserCapabilities,
+      tabHistory: record.tabHistory,
       automate: desktop.automation ? async (operation, payload) => {
         if (record.recoveryFrame && ['input', 'insertText'].includes(operation)) {
           await record.capture(); record.recoveryFrame = false;
@@ -626,7 +643,7 @@ export function createReaBrowserHost({ desktop, transport, client, sidebar, open
   });
   const service = {
     ...extensions.service,
-    get siteToolsAvailable() { return !desktop?.stock && typeof desktop?.automation === 'function'; },
+    get siteToolsAvailable() { return typeof desktop?.automation === 'function'; },
     get siteSettingsAvailable() { return permissionBridge; },
     async siteSettings(operation = 'settings', args = {}) {
       if (!permissionBridge) {
@@ -716,7 +733,7 @@ export function createReaBrowserHost({ desktop, transport, client, sidebar, open
       const offset = args.navigation === 'back' ? -1 : args.navigation === 'forward' ? 1 : 0;
       const navigation = await desktop.automation(source.lease.lease, 'navigationSnapshot', { direction: offset ? args.navigation : undefined });
       const index = navigation.index + offset;
-      if (index < 0 || index >= navigation.entries.length) throw new Error(reaIntl().formatMessage({
+      if (!navigation.entries[index]?.url) throw new Error(reaIntl().formatMessage({
         id: 'opencu.browser.historyEntryUnavailable', defaultMessage: 'This history page cannot be opened in a new tab. Use Back or Forward in the original tab.',
       }));
       const sessionId = args.conversationId, previous = new Set(sidebar.tabsIn(sessionId).map(tab => tab.id)), active = sidebar.active();
