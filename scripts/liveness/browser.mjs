@@ -4,7 +4,7 @@ import {join} from 'node:path';
 import {pathToFileURL} from 'node:url';
 import {createServer} from 'node:http';
 import {createHash} from 'node:crypto';
-import {bounded,ok} from './scheduler.mjs';
+import {bounded} from './scheduler.mjs';
 
 export async function verifyBrowser({root,parent,signal}) {
   const load=file=>import(pathToFileURL(join(root,file)));

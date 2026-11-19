@@ -12,7 +12,12 @@ export const commit = sourceTarget.commit;
 export const cacheName = 'dsh-sdk-' + commit.slice(0, 8);
 const upstream = 'https://github.com/deepseek-ai/deepseek-harness.git';
 const digest = bytes => createHash('sha256').update(bytes).digest('hex');
-const frozen = 'c24a38565023f08480f3832a554a676ad7479d36c0868063c85ad66ba6d3e68a';
+const currentLock = 'c24a38565023f08480f3832a554a676ad7479d36c0868063c85ad66ba6d3e68a';
+const sourceLocks = new Map([
+  ['022rc2', 'be2834e3ef72341b8874a4b8c5359957449973585f0a49bc4fb4526298bca6a7'],
+  ['022rc3', currentLock], ['022rc4', currentLock], ['022rc5', currentLock],
+]);
+export const hasSourceSdk = id => sourceLocks.has(id);
 const clients = {
   "ui-jobs": [
     "a8604ef9338c337fa9d9fc8e89bee740faa23f0d73b72f1f499e3b36bac71724",
@@ -65,7 +70,8 @@ function link(target, path) {
 }
 
 export function prepareSdk(project = root, id = sourceTarget.id) {
-  if (!['022rc3', '022rc4', '022rc5'].includes(id)) throw new Error('Unsupported source SDK target: ' + id);
+  const frozen = sourceLocks.get(id);
+  if (!frozen) throw new Error('Unsupported source SDK target: ' + id);
   const { version, commit } = hostTargets[id];
   const cacheName = 'dsh-sdk-' + commit.slice(0, 8);
   const home = resolve(root, '../.local', cacheName);

@@ -1,10 +1,9 @@
 import fs from 'node:fs/promises';
 import {execFileSync} from 'node:child_process';
-import {join,dirname,relative,isAbsolute} from 'node:path';
+import {join,dirname,isAbsolute} from 'node:path';
 import {createHash} from 'node:crypto';
 
 const sourceFiles=root=>execFileSync('git',['ls-files','--cached','--others','--exclude-standard','-z','--','.'],{cwd:root,encoding:'utf8',maxBuffer:32*1024*1024}).split('\0').filter(Boolean).filter(file=>! /^(?:node_modules|lib|\.local)(?:\/|$)/.test(file));
-const inside=(root,path)=>{const rel=relative(root,path);return !isAbsolute(rel)&&rel!=='..'&&!rel.startsWith('../');};
 async function generatedFiles(root,dir='lib') {
   const result=[];let base;
   try{base=await fs.realpath(join(root,dir));}catch(error){if(error.code==='ENOENT')return result;throw error;}

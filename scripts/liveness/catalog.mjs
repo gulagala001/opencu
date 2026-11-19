@@ -1,5 +1,5 @@
 import fs from 'node:fs/promises';
-import {join,relative} from 'node:path';
+import {join} from 'node:path';
 import {createHash} from 'node:crypto';
 import {dependencyRequire} from '../dependencies.mjs';
 import {contracts,contractFor,VERSION} from './contracts.mjs';

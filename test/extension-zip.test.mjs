@@ -5,7 +5,6 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { execFileSync } from 'node:child_process';
-import { createHash } from 'node:crypto';
 import { buildExtensionZip, validateExtensionNames } from '../src/extension/distribution.mjs';
 import distribution from '../src/extension/distribution.json' with { type: 'json' };
 const root = new URL('../', import.meta.url);

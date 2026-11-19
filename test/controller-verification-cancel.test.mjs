@@ -69,7 +69,6 @@ async function setup(t,composed=false,releaseTimeoutMs=20){
  return {context,dir,controller,backend,A,B,events,hooks,ok,getForeground:()=>foreground};
 }
 const deferred=()=>{let resolve;const promise=new Promise(r=>resolve=r);return {promise,resolve};};
-const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 // The gated RPC stays unresolved until cleanup: assert causal progress, not a
 // sub-150ms filesystem write on a contended CI worker. Keep the watchdog bounded.
 async function settledWithin(promise,ms=2000){

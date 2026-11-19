@@ -2,7 +2,7 @@ import { readFile, writeFile, mkdir, cp, symlink, access, rm } from 'node:fs/pro
 import { resolve, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { spawnSync } from 'node:child_process';
-import { prepareSdk } from './prepare-host-sdk.mjs';
+import { hasSourceSdk, prepareSdk } from './prepare-host-sdk.mjs';
 import { hostTargets } from '../host/compatibility.mjs';
 import { nativePackageModes } from './native-package-modes.mjs';
 import { checkMacHelperDistribution } from '../src/native/macos-identity.mjs';
@@ -40,11 +40,7 @@ for (const id of process.argv.slice(2).length ? process.argv.slice(2) : ['rc1', 
   const { files, hashes, pkg } = await loadBuildInputs(id, manifest);
   const peers = pkg.peerDependencies;
   await installBuildInputs(sdk, files);
-  if (['022rc3', '022rc4', '022rc5'].includes(id)) prepareSdk(sdk, id);
-  if (id === '022rc2') {
-    const { prepareSdk: prepareRc2 } = await import('./prepare-rc2-sdk.mjs');
-    prepareRc2(sdk);
-  }
+  if (hasSourceSdk(id)) prepareSdk(sdk, id);
   run(sdk, [pnpm, 'install', '--frozen-lockfile', '--ignore-scripts']);
   const installed = await checkInstalledSdk(sdk, id, files);
   for (const file of ['src', 'host', 'scripts', 'vendor', 'native/README.md', 'native/macos', 'native/windows', 'native/linux', 'native/bin', 'extension', 'cordis.patch.yml', 'README.md', 'README_EN.md', 'CHANGELOG.md', 'DEVELOPMENT.md', 'docs', 'THIRD_PARTY_NOTICES.md']) {
@@ -79,7 +75,7 @@ for (const id of process.argv.slice(2).length ? process.argv.slice(2) : ['rc1', 
   // the script runner reinstall into that shared, verified SDK directory.
   // pnpm strips prepack from the release manifest. The tagged package must
   // still run the same gates when rebuilt from that manifest.
-  for (const script of ['cu-liveness.mjs', 'check-docs.mjs', 'build.mjs', 'check-extension-distribution.mjs', 'check-public-files.mjs']) {
+  for (const script of ['cu-liveness.mjs', 'check-docs.mjs', 'check-extension-distribution.mjs', 'check-public-files.mjs']) {
     run(stage, ['scripts/' + script, ...(script === 'cu-liveness.mjs' ? ['check'] : [])], { OPENCU_SOURCE_ROOT: root });
   }
   await writeFile(join(stage, 'lib/host-build.json'), JSON.stringify({ ...target, peers, buildInputs }, null, 2) + '\n');

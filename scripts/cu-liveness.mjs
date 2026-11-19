@@ -1,5 +1,5 @@
 import fs from 'node:fs/promises';
-import {resolve,join,dirname} from 'node:path';
+import {resolve,join} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {scan,checkCatalog,adapterTests,hash} from './liveness/catalog.mjs';
 import {contracts,invariants,VERSION} from './liveness/contracts.mjs';

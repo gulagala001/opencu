@@ -1,5 +1,5 @@
 import test from 'node:test';import assert from 'node:assert/strict';
-import {mkdtemp,rm,readFile,mkdir,writeFile} from 'node:fs/promises';import{tmpdir}from'node:os';import{join}from'node:path';
+import {mkdtemp,rm,readFile,writeFile} from 'node:fs/promises';import{tmpdir}from'node:os';import{join}from'node:path';
 import{createAppApprovals}from'../src/dsh/app-approvals.mjs';
 import{createPendingAppApprovals,selectAppApproval}from'../src/client/pending-app-approvals.mjs';
 const tick=()=>new Promise(r=>setImmediate(r));
