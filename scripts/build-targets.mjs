@@ -1,4 +1,4 @@
-import { readFile, writeFile, mkdir, cp, symlink, access, rm } from 'node:fs/promises';
+import { readFile, writeFile, mkdir, mkdtemp, cp, symlink, access, rm } from 'node:fs/promises';
 import { resolve, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { spawnSync } from 'node:child_process';
@@ -32,10 +32,9 @@ for (const id of process.argv.slice(2).length ? process.argv.slice(2) : ['rc1', 
   const target = hostTargets[id];
   if (!target) throw new Error(`Unknown target ${id}`);
   const output = join(packageRoot, id);
-  const stage = join(buildRoot, `opencu-build-${id}`);
+  const stage = await mkdtemp(join(buildRoot, `opencu-build-${id}-`));
   const sdk = join(buildRoot, `opencu-sdk-${id}`);
   await mkdir(output, { recursive: true });
-  await mkdir(stage, { recursive: true });
   await mkdir(sdk, { recursive: true });
   const { files, hashes, pkg } = await loadBuildInputs(id, manifest);
   const peers = pkg.peerDependencies;
