@@ -9,7 +9,7 @@ import * as Shared from './rea/app-shared-2f2228189a8d.js';
 import styles from './rea-styles.css';
 import { adoptReaStyles, createReaPortal, createReaRenderFallback } from './portal-host.mjs';
 
-function ToolRoute({ sessionId, item, files }) {
+function ToolRoute({ sessionId, item, files, observedAt }) {
   const route = React.useMemo(() => ({ routeKind: 'local-thread', routeTemplate: '/ca/:conversationId',
     pathname: `/ca/${sessionId}`, conversationId: sessionId, hostId: 'local' }), [sessionId]);
   return <Shared._lt scope={Shared.jX} value={{ clientThreadId: `local:${sessionId}`, routeConversationId: sessionId }}>
@@ -18,7 +18,7 @@ function ToolRoute({ sessionId, item, files }) {
         clientThreadId: `local:${sessionId}`, routeConversationId: sessionId, browserTabMentionConversationId: sessionId }}>
         <ToolContent item={item} conversationId={sessionId} hostId="local" renderMcpApps={false} />
         <PermissionNotice item={item} />
-        <DeliveryCards sessionId={sessionId} files={files} />
+        <DeliveryCards sessionId={sessionId} files={files} observedAt={observedAt} />
       </Shared._lt>
     </Shared._lt>
   </Shared._lt>;
@@ -67,7 +67,7 @@ export function ToolSlot(props) {
   HostReact.useLayoutEffect(() => {
     const { root, portal } = mounted.current;
     root.render(<ReaProviders portal={portal} path={`/ca/${props.sessionId}`}>
-      <ToolRoute sessionId={props.sessionId} item={item} files={props.phase === 'result'
+      <ToolRoute sessionId={props.sessionId} item={item} observedAt={props.block.time} files={props.phase === 'result'
         ? (props.block.content ?? []).filter(value => value.type === 'file' && value.attachment).map(value => value.attachment) : []} />
       {attachments.block === props.block && attachments.error && <div role="alert" className="p-3 text-sm text-danger">{attachments.error}</div>}
     </ReaProviders>);

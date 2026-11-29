@@ -12,12 +12,12 @@ function Sources({ sessionId }) {
   const saved = React.useSyncExternalStore(services.sources.subscribe, services.sources.getSnapshot, services.sources.getSnapshot);
   const [error, setError] = React.useState(null);
   const source = saved[sessionId];
-  const files = React.useMemo(() => (source?.files ?? []).map(file => ({ label: file.name, fsPath: file.name, path: services.files.address(file), file })), [source]);
+  const files = React.useMemo(() => (source?.files ?? []).toReversed().map(file => ({ label: file.name, fsPath: file.name, path: services.files.address(file), file })), [source]);
   const route = React.useMemo(() => ({ routeKind: 'local-thread', pathname: `/ca/${sessionId}`, conversationId: sessionId, hostId: 'local' }), [sessionId]);
   return <Scope scope={ThreadScope} value={{ clientThreadId: `local:${sessionId}`, routeConversationId: sessionId }}>
     <Scope scope={RouteScope} value={route}>
-      <SourcesContent conversationId={sessionId} hostId="local" fileSources={files} externalSources={source?.pages ?? []}
-        toolSources={[]} webMcpCalls={source?.webMcpCalls ?? []} webSearchSource={null}
+      <SourcesContent conversationId={sessionId} hostId="local" fileSources={files} externalSources={source?.pages?.toReversed() ?? []}
+        toolSources={[]} webMcpCalls={source?.webMcpCalls?.toReversed() ?? []} webSearchSource={null}
         onOpenFile={item => { void services.files.preview(item.file, sessionId).catch(error => setError(error.message)); }} />
       {error && <div role="alert" className="p-3 text-sm text-danger">{error}</div>}
     </Scope>

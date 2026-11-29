@@ -4,6 +4,7 @@ import { createRoot } from 'react-dom/client';
 import { ReaProviders } from './rea-root.jsx';
 import { adoptReaStyles, createReaPortal } from './portal-host.mjs';
 import { services } from './rea-services.mjs';
+import { recentOverviewRows } from './sources-host.mjs';
 import * as Shared from './rea/app-shared-2f2228189a8d.js';
 import { xjs as FileIcon, Vjs as UrlIcon, Tjs as initializeFileIcon, Wjs as initializeUrlIcon } from './rea/app-initial-c468e3fd7f91.js';
 import { Dt as Panel, kt as initializePanel } from './rea/thread-summary-panel-components-3aba951edec7.js';
@@ -86,12 +87,13 @@ export function OverviewContent({ sessionId, overview, variant = 'summary', pane
   const navigate = kind => { overview.openPage(kind); close(); };
   const openAgent = row => { run(() => overview.openAgent(row)); close(); };
   const adapted = { ...overview, openAgent };
-  const deliveries = (saved?.files ?? []).map(file => ({ id: `delivery:${file.attachmentId}:${file.name}`, label: file.name, file }));
-  const outputs = [...new Map([...(overview.outputs ?? []), ...deliveries].map(item => [item.path || item.id, item])).values()];
-  // The same page can be both an overview source and a saved page; list each address once.
-  const unique = rows => [...new Map(rows.map(row => [row.url || row.path || row.id, row])).values()];
-  const listed = unique(overview.sources ?? []);
-  const sources = unique([...listed, ...(saved?.pages ?? []).map(page => ({ ...page, id: `page:${page.url}`, label: page.title }))]);
+  const deliveries = (saved?.files ?? []).toReversed().map(file => ({
+    id: `delivery:${file.attachmentId}:${file.name}`, label: file.name, file, observedAt: file.observedAt,
+  }));
+  const outputs = recentOverviewRows(overview.outputs ?? [], deliveries);
+  const pages = (saved?.pages ?? []).toReversed().map(page => ({ ...page, id: `page:${page.url}`, label: page.title }));
+  const listed = recentOverviewRows(overview.sources ?? []);
+  const sources = recentOverviewRows(listed, pages);
   const openResource = row => run(async () => {
     if (row.kind === 'image' || row.kind === 'file') await services.files.previewSource(row, sessionId);
     else if (row.file) await services.files.preview(row.file, sessionId);
@@ -124,13 +126,13 @@ export function OverviewContent({ sessionId, overview, variant = 'summary', pane
       {overview.rows.some(row => row.group.kind === 'ordinary') && section('ordinary', t('ordinary'), <AgentRows rows={overview.rows.filter(row => row.group.kind === 'ordinary')} overview={adapted}/>)}
       {overview.rows.length === 0 && !panels.length && <p className="px-5 py-3 text-sm text-tertiary">{t('noAgents')}</p>}
     </>}
-    {variant === 'summary' && <OverviewSectionReveal visible={!!overview.jobs?.length} reduce={reduce}>{section('jobs', t('jobs'), <Panel.List items={overview.jobs ?? []} getKey={row => row.id} visibleItemLimit={3}>
+    {variant === 'summary' && <OverviewSectionReveal visible={overview.hasJobs ?? !!overview.jobs?.length} reduce={reduce}>{section('jobs', t('jobs'), <Panel.List items={overview.jobs ?? []} getKey={row => row.id} visibleItemLimit={3}>
       {job => <Panel.ItemButton onClick={() => { overview.openJob(job.id); close(); }}><Panel.ItemLeading variant="custom"><span aria-hidden="true">›_</span></Panel.ItemLeading><Panel.ItemLabel description={job.progress || job.detail || statusOf(t, job.status)}>{job.label || job.id}</Panel.ItemLabel></Panel.ItemButton>}
     </Panel.List>, more('jobs'))}</OverviewSectionReveal>}
     {(variant === 'summary' || variant === 'sources') && section('sources', t('sources'), <>
       <ResourceRows items={variant === 'sources' ? listed : sources} open={openResource} loadImage={overview.loadImage} limit={variant === 'sources' ? Number.MAX_SAFE_INTEGER : 3}/>
       {variant === 'sources' && <SourcesContent conversationId={sessionId} hostId="local" fileSources={deliveries.map(row => ({ label: row.label, path: services.files.address(row.file), row }))}
-        externalSources={saved?.pages ?? []} toolSources={[]} webMcpCalls={saved?.webMcpCalls ?? []} webSearchSource={null} onOpenFile={source => openResource(source.row)}/>}
+        externalSources={pages} toolSources={[]} webMcpCalls={saved?.webMcpCalls?.toReversed() ?? []} webSearchSource={null} onOpenFile={source => openResource(source.row)}/>}
       {variant === 'summary' && <Panel.ItemButton onClick={() => navigate('sources')} tone="muted"><Panel.ItemLabel>{t('viewAll')}</Panel.ItemLabel></Panel.ItemButton>}
       {variant === 'sources' && !sources.length && <p className="py-2 text-sm text-tertiary">{t('noSources')}</p>}
     </>, overview.addSources && <Panel.ItemActionButton onClick={() => { try { overview.addSources(); } catch (reason) { setError(reason.message); } }} label={t('addSources')}>＋</Panel.ItemActionButton>)}

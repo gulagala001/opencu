@@ -33,11 +33,11 @@ function DeliveryCard({ file, sessionId }) {
   </ResourceCard>;
 }
 
-export function DeliveryCards({ files, sessionId }) {
+export function DeliveryCards({ files, sessionId, observedAt }) {
   const intl = useIntl();
   const [error, setError] = React.useState(null);
   const sources = React.useMemo(() => files.map(file => ({ label: file.name, path: services.files.address(file), file })), [files]);
-  React.useEffect(() => services.sources.retainFiles(sessionId, files), [sessionId, files]);
+  React.useEffect(() => services.sources.retainFiles(sessionId, files, observedAt), [sessionId, files, observedAt]);
   return <>
     {files.map(file => <DeliveryCard key={`${file.attachmentId}:${file.name}`} file={file} sessionId={sessionId} />)}
     {!!sources.length && <SourceDisclosure status="completed" icon={null} indentContent={false}

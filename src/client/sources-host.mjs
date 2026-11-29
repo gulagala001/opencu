@@ -1,3 +1,16 @@
+// Callers supply each stream in newest-first order. Equal or unknown times
+// retain that order, with the native session record taking precedence on ties.
+export function recentOverviewRows(...streams) {
+  const rows = streams.flat().sort((a, b) => (b.observedAt ?? 0) - (a.observedAt ?? 0));
+  const seen = new Set();
+  return rows.filter(row => {
+    const key = row.url || row.path || row.id;
+    if (seen.has(key)) return false;
+    seen.add(key);
+    return true;
+  });
+}
+
 const MAX_SESSIONS = 100, MAX_PAGES = 200, MAX_CALLS = 100, MAX_FILES = 200;
 
 /** Keep the most recently updated sessions and their newest records within browser storage. */
@@ -31,7 +44,11 @@ export function createSourcesHost({ client, sidebar, openSession }) {
         if (!observation || !/^https?:/.test(observation.url)) continue;
         const url = observation.url, previous = pages.get(url);
         const page = { key: url, url, title: observation.title || url, activities: ['read'], openInitiator: 'browser_use' };
-        if (JSON.stringify(previous) !== JSON.stringify(page)) { pages.set(url, page); sessionChanged = true; }
+        if (!previous || previous.title !== page.title) {
+          pages.delete(url);
+          pages.set(url, { ...page, observedAt: Date.now() });
+          sessionChanged = true;
+        }
       }
       const calls = new Map((source.webMcpCalls ?? []).map(call => [call.id, call]));
       for (const call of session.webMcpCalls ?? []) if (!calls.has(call.id)) { calls.set(call.id, call); sessionChanged = true; }
@@ -42,10 +59,16 @@ export function createSourcesHost({ client, sidebar, openSession }) {
   return {
     subscribe(listener) { listeners.add(listener); return () => listeners.delete(listener); },
     getSnapshot: () => saved,
-    retainFiles(sessionId, files) {
+    retainFiles(sessionId, files, observedAt) {
       if (!files.length) return;
       const source = saved[sessionId] ?? { files: [], pages: [] };
-      const next = [...new Map([...source.files, ...files].map(file => [`${file.attachmentId}:${file.name}`, file])).values()];
+      const stored = new Map(source.files.map(file => [`${file.attachmentId}:${file.name}`, file]));
+      for (const file of files) {
+        const id = `${file.attachmentId}:${file.name}`, previous = stored.get(id);
+        if (previous && (!Number.isFinite(observedAt) || (previous.observedAt ?? 0) >= observedAt)) continue;
+        stored.set(id, Number.isFinite(observedAt) ? { ...file, observedAt } : file);
+      }
+      const next = [...stored.values()].sort((a, b) => (a.observedAt ?? 0) - (b.observedAt ?? 0));
       if (JSON.stringify(source.files) === JSON.stringify(next)) return;
       publish(update(saved, sessionId, { ...source, files: next }));
     },
