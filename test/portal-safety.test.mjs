@@ -1,3 +1,4 @@
+import { reaModules } from '../scripts/rea-cache.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
@@ -21,7 +22,7 @@ test('REA overlays preserve page hit-testing, notification actions and cleanup',
       b.onResolve({ filter: /^react-host$/ }, () => ({ path: require.resolve('react') }));
       b.onResolve({ filter: /^(react|react-dom|react-compiler-runtime)(\/|$)/ }, args => ({ path: require.resolve(args.path) }));
       b.onResolve({ filter: /.*/ }, args => args.kind === 'dynamic-import' ? { path: args.path, external: true } : undefined);
-    } }],
+    } }, reaModules().plugin],
   });
   const server = createServer((req, res) => {
     res.setHeader('Content-Type', req.url === '/fixture.js' ? 'text/javascript' : 'text/html');

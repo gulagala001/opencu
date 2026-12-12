@@ -57,7 +57,7 @@ test('direct prepack gate rejects a stale ZIP rather than silently shipping it',
   execFileSync(process.execPath, ['scripts/check-extension-distribution.mjs'], { cwd: directory, stdio: 'pipe' });
   const pkg = JSON.parse(await readFile(join(directory, 'package.json'))); pkg.scripts = { prepack: 'node scripts/check-extension-distribution.mjs' }; await writeFile(join(directory, 'package.json'), JSON.stringify(pkg));
   const packed = JSON.parse(execFileSync('npm', ['pack', '--json'], { cwd: directory, encoding: 'utf8', env: { ...process.env, npm_config_cache: join(directory, 'npm-cache') }, stdio: ['ignore', 'pipe', 'pipe'] }));
-  assert.equal(packed.length, 1, 'prepack status must not corrupt normal npm pack JSON');
+  assert.equal(Object.values(packed).length, 1, 'prepack status must not corrupt normal npm pack JSON');
 });
 
 for (const change of ['missing zip', 'stale zip', 'missing extension', 'changed extension', 'package version']) test(`actual installed production route returns503 for ${change}`, async t => {

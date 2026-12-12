@@ -1,9 +1,15 @@
 export const services = {};
 
 export function installReaServices(value) {
-  for (const key of Object.keys(value)) {
+  const entries = Object.entries(value);
+  for (const [key] of entries) {
     if (services[key]) throw new Error(`REA host service ${key} is already installed`);
-    services[key] = value[key];
   }
-  return () => { for (const key of Object.keys(value)) if (services[key] === value[key]) delete services[key]; };
+  for (const [key, instance] of entries) services[key] = instance;
+  let retired = false;
+  return () => {
+    if (retired) return;
+    retired = true;
+    for (const [key, instance] of entries) if (services[key] === instance) delete services[key];
+  };
 }

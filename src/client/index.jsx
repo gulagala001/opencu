@@ -7,8 +7,6 @@ import { createStockBrowserGuest } from './stock-browser-guest.mjs';
 import { createStockPresentation } from './stock-presentation.mjs';
 import { decodeBase64 } from './base64.mjs';
 import { createCoreClient } from './core-client.mjs';
-import { createPendingAppApprovals, selectAppApproval } from './pending-app-approvals.mjs';
-import { createAppApprovalResponder } from './app-approval-response.mjs';
 import { sharedConfigForm, configureCapability } from './configuration.mjs';
 import { createBrowserHistoryHost } from './browser-history.mjs';
 import { createDownloadsHost } from './downloads-host.mjs';
@@ -28,7 +26,6 @@ import { SettingsSlot } from './settings-slot.jsx';
 import { ImageSlot } from './image-slot.jsx';
 import { DocumentSlot } from './document-slot.jsx';
 import { ToolSlot } from './tool-slot.jsx';
-import { AppApprovalSlot } from './app-approval-slot.jsx';
 import { createFilesHost } from './files-host.mjs';
 import { createArtifactDocumentsHost } from './artifact-documents.mjs';
 import { createSourcesHost } from './sources-host.mjs';
@@ -56,14 +53,14 @@ const clients = globalThis[Symbol.for('opencu.shared-client.v1')] ??= new WeakMa
 // Standalone and bundled installations share one mounted client. Its REA
 // components must use that same bundle's initialized renderer and services.
 export function getOverviewSlot(ctx) {
-  const slot = clients.get(ctx.root)?.overviewSlot;
+  const slot = clients.get((ctx[Symbol.for('cordis.root')] ?? ctx.root))?.overviewSlot;
   if (!slot) throw new Error('OpenCU shared client is not initialized');
   return slot;
 }
 
 export async function apply(ctx) {
   ctx.inject(['remote.session', 'remote.subagents'], scope => applySessionTimeZone(scope));
-  const root = ctx.root;
+  const root = (ctx[Symbol.for('cordis.root')] ?? ctx.root);
   let entry = clients.get(root);
   if (entry?.closing) { await entry.closing; entry = clients.get(root); }
   if (!entry) {
@@ -85,10 +82,6 @@ export async function apply(ctx) {
 
 function mountClient(ctx, entry) {
   const client = createCoreClient();
-  const publishApproval = ctx.uiSession.registerPendingInteraction(() => -1);
-  const appApprovalManager = createPendingAppApprovals({client,publish:publishApproval});
-  ctx.effect(() => () => appApprovalManager.dispose(), 'opencu: pending app approvals');
-  ctx.effect(() => ctx.slots.inject('conversation.composer', () => ctx.slots.register({name:'conversation.composer',priority:1,select:selectAppApproval}, AppApprovalSlot)), 'opencu: application approval composer');
   ctx.effect(() => {
     const unprovide = ctx.provide('opencuClient', client);
     client.start();
@@ -364,18 +357,6 @@ function mountClient(ctx, entry) {
         const image = await client.request('image', { attachmentId: attachment.attachmentId });
         addImageDrafts(sessionId, [{ ...image, name: attachment.name }]);
       },
-    },
-    computerUseSettings: {
-      getAppApprovals: () => Object.assign(client.request('appApprovals/read').then(value => value.approvals), { [Symbol.dispose]() {} }),
-      removeAppApproval: bundleIdentifier => Object.assign(client.request('appApprovals/remove', { bundleIdentifier }).then(value => value.approvals), { [Symbol.dispose]() {} }),
-      getPendingAppApprovals: conversationId => client.request('appApprovals/pending', { conversationId }).then(value => value.requests),
-      respondAppApproval: createAppApprovalResponder({
-        request: (_method, response) => appApprovalManager.respond(response),
-        notify: (conversationId, message) => {
-          const scope = ctx.sessions.scope(conversationId);
-          if (scope) return ctx.conversation.input.for(scope).notify('error', message);
-        },
-      }),
     },
     clipboard: { writeText: text => navigator.clipboard.writeText(text) },
     navigation,

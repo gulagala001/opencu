@@ -1,4 +1,5 @@
 import { readFile, readdir, mkdir, writeFile, rm } from 'node:fs/promises';
+import { isDeepStrictEqual } from 'node:util';
 import { createHash } from 'node:crypto';
 import { createRequire } from 'node:module';
 import { join } from 'node:path';
@@ -33,7 +34,7 @@ export function checkRootLock(manifest, lock) {
   for (const [path, entry] of dsh) {
     const pkg = entry.link ? lock.packages[entry.resolved] : entry;
     if (entry.link && (!entry.resolved.startsWith('../.local/dsh-sdk-' + manifest.opencu.sourceCommit.slice(0, 8) + '/') || pkg?.name !== path.slice('node_modules/'.length))) throw new Error('Unexpected linked SDK package: ' + path);
-    if (pkg?.version !== manifest.engines.dsh) throw new Error('Root npm lock SDK mismatch: ' + path);
+    if (pkg?.version !== manifest.opencu.host) throw new Error('Root npm lock SDK mismatch: ' + path);
   }
 }
 
@@ -73,11 +74,20 @@ export async function loadBuildInputs(id, manifest) {
 
 // A source checkout needs the same root graph as its host-specific build.
 export async function verifySourceInstall(directory, manifest) {
-  const target = targetFor(manifest.engines.dsh);
+  const target = targetFor(manifest.opencu.host);
   const lock = await readFile(join(directory, 'package-lock.json'));
   checkRootLock(manifest, JSON.parse(lock));
-  const { files } = await loadBuildInputs(target.id, manifest);
-  if (!files['package-lock.json']?.equals(lock)) throw new Error('Source install lock differs from its host build: ' + target.id);
+  const { files, pkg } = await loadBuildInputs(target.id, manifest);
+  // The root admits multiple runtime peers. Compare the entire resolved SDK
+  // graph against the pinned build after validating that the root admits it.
+  const source = JSON.parse(lock);
+  for (const [name, pin] of Object.entries(pkg.peerDependencies)) {
+    if (!manifest.peerDependencies[name].split(' || ').includes(pin)) throw Error('Missing build peer: ' + name);
+  }
+  const pinned = source.packages[''];
+  pinned.peerDependencies = pkg.peerDependencies;
+  pinned.engines = pkg.engines;
+  if (!files['package-lock.json'] || !isDeepStrictEqual(JSON.parse(files['package-lock.json']), source)) throw new Error('Source install lock differs from its host build: ' + target.id);
   return target;
 }
 

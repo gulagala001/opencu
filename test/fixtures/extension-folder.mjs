@@ -5,7 +5,7 @@ import { transform } from 'esbuild';
 import { approvalFeedbackFixture } from './app-approval-feedback.mjs';
 
 const noop = () => {};
-const hostVersion = JSON.parse(await readFile(new URL('../../package.json', import.meta.url), 'utf8')).engines.dsh;
+const hostVersion = JSON.parse(await readFile(new URL('../../package.json', import.meta.url), 'utf8')).opencu.host;
 export const tick = () => new Promise(resolve => setImmediate(resolve));
 export function deferred() { return Promise.withResolvers(); }
 export function desktopBridge(files) {

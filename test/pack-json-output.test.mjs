@@ -26,7 +26,7 @@ test('public-file prepack status does not corrupt npm pack JSON stdout', async t
   const root = await fixture(t);
   const result = spawnSync(process.platform === 'win32' ? 'npm.cmd' : 'npm', ['pack', '--json'], { cwd: root, encoding: 'utf8', maxBuffer: 8 * 1024 * 1024, env: { ...process.env, npm_config_cache: join(root, '../npm-cache') } });
   assert.equal(result.status, 0, result.stderr);
-  const packed = JSON.parse(result.stdout);
+  const packed = Object.values(JSON.parse(result.stdout));
   assert.equal(packed.length, 1); assert.equal(packed[0].filename, 'opencu-pack-fixture-0.0.0.tgz');
   assert.match(result.stderr, /Public files\/history\/package passed/);
 });

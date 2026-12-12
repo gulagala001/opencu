@@ -23,7 +23,8 @@ export function platformSkips({platform=process.platform,environment=process.env
 export const platformSkip=(file,name)=>platformSkips().find(record=>record.file===file&&record.name===name)?.reason??false;
 
 export async function discoverDsh(root,{installation=process.env.OPENCU_DSH_INSTALL}={}) {
-  const expected=JSON.parse(await fs.readFile(join(root,'package.json'),'utf8')).engines?.dsh;
+  const manifest = JSON.parse(await fs.readFile(join(root, 'package.json'), 'utf8'));
+  const expected = manifest.opencu?.host ?? manifest.engines?.dsh;
   const candidates=installation?[resolve(installation)]:[
     join(root,'.local/cu-dsh-sdk/package.json'),join(root,'package.json'),
     join(root,'../omd/package.json'),join(root,'../oh-my-dsh/package.json'),

@@ -8,18 +8,31 @@ export function createDownloadsHost({ desktop, client, settings, downloadUrl }) 
     if (!disposed && lastError !== error.message) { lastError = error.message; Shared.WFt().danger(error.message); }
   };
   const leases = new Set(), signatures = new Map();
-  const subscriptions = [];
+  const subscriptions = [], commands = new Set();
+  let closing, retiring;
+  async function release() {
+    if (!retiring) return;
+    await desktop.release(retiring.lease);
+    retiring = undefined;
+  }
   async function configuration() {
     const [{ directory }, { values }] = await Promise.all([client.request('downloads/configure'), settings.readAll()]);
     return { directory, exportDirectory: values['browser-download-directory'] ?? null, prompt: values['browser-download-prompt-enabled'] ?? false };
   }
   async function control() {
-    owner ??= desktop.acquireOpenCU().then(async lease => {
+    owner ??= (async () => {
+      await release();
+      const lease = await desktop.acquireOpenCU();
       try {
         await desktop.downloads(lease.lease, 'configure', await configuration());
         return lease;
-      } catch (error) { await desktop.release(lease.lease); throw error; }
-    }).catch(error => { owner = undefined; throw error; });
+      } catch (error) {
+        retiring = lease;
+        try { await release(); }
+        catch (cleanup) { throw new AggregateError([error, cleanup], 'Download configuration and release failed'); }
+        throw error;
+      }
+    })().catch(error => { owner = undefined; throw error; });
     return owner;
   }
   async function sync() {
@@ -49,7 +62,18 @@ export function createDownloadsHost({ desktop, client, settings, downloadUrl }) 
     promise[Symbol.dispose] = () => { promise.catch(error => console.error('OpenCU download command', error)); };
     return promise;
   }
+  // Close waits for commands already accepted by the adapter. No new
+  // command may borrow a retired lease or accidentally acquire another.
+  function command(run) {
+    if (disposed) return retained(Promise.reject(new Error('The download host is closing')));
+    const work = (async () => run())();
+    commands.add(work);
+    const done = () => commands.delete(work);
+    work.then(done, done);
+    return retained(work);
+  }
   async function syncAfterAction(result) {
+    if (disposed) return result;
     // The adapter already completed the command. The history poll can retry
     // independently; never turn a refresh failure into a command failure.
     historyRevision = undefined;
@@ -60,8 +84,9 @@ export function createDownloadsHost({ desktop, client, settings, downloadUrl }) 
   }
   async function action(operation, args = {}) {
     const lease = await control();
-    if (args.id) {
-      const { value } = await client.request('downloads/history', { maxResults: 1000 });
+    if (args.id !== undefined) {
+      if (typeof args.id !== 'string' || !args.id) throw new Error('Invalid download ID');
+      const { value } = await client.request('downloads/history', { id: args.id, maxResults: 1000 });
       const record = value.downloads.find(item => item.id === args.id);
       if (!record) throw new Error('The download is no longer in history');
       args = { ...args, filename: record.filename };
@@ -69,13 +94,18 @@ export function createDownloadsHost({ desktop, client, settings, downloadUrl }) 
     return syncAfterAction(await desktop.downloads(lease.lease, operation, args));
   }
   const service = {
-    downloadUrl: url => retained(downloadUrl(url)),
-    searchHistory(args) { return retained(sync().then(() => client.request('downloads/history', args)).then(result => result.value)); },
-    chooseDownloadDirectory: () => retained(action('chooseDownloadDirectory')),
-    removeFromHistory: args => retained(client.request('downloads/remove', args).then(syncAfterAction)),
-    clearHistory: () => retained(client.request('downloads/remove').then(syncAfterAction)),
+    downloadUrl: url => command(() => downloadUrl(url)),
+    searchHistory: args => command(async () => { await sync(); return (await client.request('downloads/history', args)).value; }),
+    chooseDownloadDirectory: () => command(() => action('chooseDownloadDirectory')),
+    removeFromHistory: args => command(async () => {
+      if (!args?.id) throw new Error('A download ID is required');
+      return syncAfterAction(await client.request('downloads/remove', args));
+    }),
+    clearHistory: () => command(() => client.request('downloads/remove').then(syncAfterAction)),
   };
-  for (const operation of ['pause', 'resume', 'cancel', 'open', 'showInFolder', 'showDownloadsFolder']) service[operation] = args => retained(action(operation, args));
+  for (const operation of ['pause', 'resume', 'cancel', 'open', 'showInFolder', 'showDownloadsFolder']) {
+    service[operation] = args => command(() => action(operation, args));
+  }
   const starting = (async () => {
     try {
       for (const key of ['browser-download-directory', 'browser-download-prompt-enabled']) {
@@ -93,22 +123,37 @@ export function createDownloadsHost({ desktop, client, settings, downloadUrl }) 
     } finally { if (!disposed) void poll(); }
   })();
   starting.catch(report);
+  async function drain() {
+    await starting.catch(() => undefined);
+    const failures = [];
+    for (const subscription of subscriptions.splice(0)) {
+      try { await subscription[Symbol.dispose](); }
+      catch (error) { failures.push(error); subscriptions.push(subscription); }
+    }
+    await Promise.allSettled([pending, configuring, ...commands]);
+    if (owner) {
+      const lease = await owner.catch(() => undefined);
+      if (lease) {
+        try { await sync(); } catch (error) { failures.push(error); }
+        retiring = lease;
+        owner = undefined;
+      }
+    }
+    try { await release(); } catch (error) { failures.push(error); }
+    leases.clear();
+    if (failures.length) throw new AggregateError(failures, 'Download host cleanup failed');
+  }
   return {
     service,
-    async attach(lease) {
+    attach: lease => command(async () => {
       await desktop.downloads(lease, 'configure', await configuration());
+      if (disposed) throw new Error('The download host is closing');
       leases.add(lease);
       return () => leases.delete(lease);
-    },
-    async dispose() {
+    }),
+    dispose() {
       disposed = true; clearTimeout(timer);
-      await starting.catch(() => undefined);
-      for (const subscription of subscriptions) subscription[Symbol.dispose]();
-      await Promise.allSettled([pending, configuring]);
-      if (owner) {
-        try { await sync(); } finally { await desktop.release((await owner).lease); }
-      }
-      leases.clear();
+      return closing ??= drain().catch(error => { closing = undefined; throw error; });
     },
   };
 }

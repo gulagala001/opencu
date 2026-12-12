@@ -49,7 +49,7 @@ async function sharedFixture(t) {
   };
   const url = new URL('../src/dsh/shared.mjs',import.meta.url), context = createContext({console,Buffer,URL,setTimeout,clearTimeout});
   const source = new SourceTextModule(await readFile(url,'utf8'),{context,initializeImportMeta:meta=>{meta.url=url.href;}});
-  await source.link(async name=>{const values=boundaries[name]??await import(name);return new SyntheticModule(Object.keys(values),function(){for(const[key,value]of Object.entries(values))this.setExport(key,value);},{context});});
+  await source.link(async name=>{const values=boundaries[name]??await import(name.startsWith('.') ? new URL(name, url) : name);return new SyntheticModule(Object.keys(values),function(){for(const[key,value]of Object.entries(values))this.setExport(key,value);},{context});});
   await source.evaluate();
   const root={on:(name,handler)=>{handlers.set(name,handler);return()=>handlers.delete(name);},get:noop,provide:()=>()=>{provided=false;},inject:()=>({dispose:close})};root.root=root;
   const lease=source.namespace.acquireOpenCU({root,effect:callback=>callback()});

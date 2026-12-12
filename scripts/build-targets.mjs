@@ -58,7 +58,7 @@ for (const id of process.argv.slice(2).length ? process.argv.slice(2) : ['rc1', 
   const changes = await readFile(changesPath, 'utf8');
   const history = changes.indexOf('\n---\n');
   const boundary = history < 0 ? changes.length : history;
-  await writeFile(changesPath, changes.slice(0, boundary).replaceAll(manifest.engines.dsh, target.version) + changes.slice(boundary));
+  await writeFile(changesPath, changes.slice(0, boundary).replaceAll(manifest.opencu.host, target.version) + changes.slice(boundary));
   const distributionPath = join(stage, 'src/extension/distribution.json');
   const distribution = JSON.parse(await readFile(distributionPath, 'utf8'));
   distribution.packageVersion = pkg.version;

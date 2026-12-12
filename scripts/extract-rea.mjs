@@ -1,3 +1,4 @@
+import { readGenerated, storeModule } from './rea-cache.mjs';
 import { readFile, writeFile, mkdir } from 'node:fs/promises';
 import { createHash } from 'node:crypto';
 import { dirname, resolve, basename } from 'node:path';
@@ -20,22 +21,25 @@ const overrides = JSON.parse(await readFile(resolve(root, 'src/client/rea-bounda
 const boundary = (file, name) => Object.hasOwn(overrides, file) && Object.hasOwn(overrides[file], name) ? overrides[file][name] : undefined;
 // Rebuild one existing closure per process without loading every dependency AST.
 // New cross-module edges still require full extraction; only retained locals change.
-const requested = process.argv.slice(2);
-if (requested.length && (requested[0] !== '--rebuild-existing' || requested.length !== 2)) throw new Error('Usage: extract-rea.mjs [--rebuild-existing <module.js>] (one module per process)');
+const locked = process.argv[2] === '--locked' && process.argv.length === 3;
+const requested = locked ? [] : process.argv.slice(2);
+if (requested.length && (requested[0] !== '--rebuild-existing' || requested.length !== 2)) throw new Error('Usage: extract-rea.mjs [--locked | --rebuild-existing <module.js>] (one module per process for --rebuild-existing)');
 const rebuild = requested.length ? new Set(requested.slice(1)) : null;
-const previous = rebuild ? JSON.parse(await readFile(resolve(root, 'src/client/rea/provenance.json'), 'utf8')) : [];
+const previous = rebuild || locked ? JSON.parse(await readFile(resolve(root, 'src/client/rea/provenance.json'), 'utf8')) : [];
+const records = new Map(previous.map(row => [row.file, row]));
 const previousImports = new Map();
 if (rebuild) for (const file of rebuild) {
-  const prior = previous.find(record => record.file === file), original = originals.get(file);
+  const prior = records.get(file), original = originals.get(file);
   if (basename(file) !== file || !prior) throw new Error(`Not an existing REA module: ${file}`);
   if (!original || original.sha256 !== prior.sha256) throw new Error(`REA original/provenance mismatch: ${file}`);
-  const ast = parse(await readFile(resolve(root, 'src/client/rea', file), 'utf8'), { sourceType: 'module' });
+  const ast = parse(readGenerated(prior), { sourceType: 'module' });
   previousImports.set(file, new Map(ast.program.body.filter(node => t.isImportDeclaration(node)).flatMap(node => node.specifiers.map(specifier => [specifier.local.name, specifier.imported?.name]))));
 }
 
 async function load(file) {
   if (modules.has(file)) return modules.get(file);
   let record = originals.get(file);
+  if (locked && !record) throw Error('Missing locked source: ' + file);
   let source = await readFile(record ? resolve(root, record.vendor) : resolve(packed, file), 'utf8');
   const sha256 = createHash('sha256').update(source).digest('hex');
   if (record && sha256 !== record.sha256) throw new Error(`REA original changed: ${record.vendor}`);
@@ -316,7 +320,7 @@ async function load(file) {
     if (t.isImportDeclaration(node)) for (const s of node.specifiers) mod.imports.set(s.local.name, { file: basename(node.source.value), name: s.imported?.name ?? 'default' });
     if (t.isExportNamedDeclaration(node)) for (const s of node.specifiers) mod.exports.set(s.exported.name, s.local.name);
   }
-  indexReaModule(mod, { traverse, t, initBody });
+  indexReaModule(mod, { traverse, t, initBody, bindingsOnly: locked });
   return mod;
 }
 const referenceCache = new WeakMap(), pieceCache = new WeakMap(), assignmentCache = new WeakMap();
@@ -373,11 +377,15 @@ function selectedInitializer(mod, name, seen = new Set()) {
 }
 function retained(mod, node) {
   return pieces(node).filter(piece => {
-    if ([...assigned(piece)].some(name => mod.selected.has(name) && !boundary(mod.file, name))) return true;
     const expression = t.isExpressionStatement(piece) && piece.expression;
-    if (t.isCallExpression(expression) && t.isIdentifier(expression.callee)) return selectedInitializer(mod, expression.callee.name);
-    // Conditional/global initialization is observable, even when no exported binding is assigned.
-    return !t.isAssignmentExpression(expression) || !t.isIdentifier(expression.left);
+    const selected = name => mod.selected.has(name) && !boundary(mod.file, name);
+    // Avoid rebuilding a Babel scope graph when the answer follows directly
+    // from the outer expression. Nested assignments still need scope checks.
+    if (t.isCallExpression(expression) && t.isIdentifier(expression.callee)) {
+      if (selectedInitializer(mod, expression.callee.name)) return true;
+      if (!expression.arguments.length) return false;
+    } else if (!t.isAssignmentExpression(expression) || !t.isIdentifier(expression.left) || selected(expression.left.name)) return true;
+    return [...assigned(piece)].some(selected);
   });
 }
 let changed = false;
@@ -437,10 +445,19 @@ const roots = [
 const lazyFiles = new Set();
 // Served data-only and standalone modules ship from lib/rea-assets as originals; no bundled copy is kept.
 const served = new Set(JSON.parse(await readFile(resolve(root, 'scripts/lazy-grammars.json'), 'utf8')));
-if (rebuild) {
+if (locked) {
+  for (const prior of previous) {
+    if (served.has(prior.file)) continue;
+    const mod = await load(prior.file);
+    if (mod.sha256 !== prior.sha256) throw Error('Locked REA source changed: ' + prior.file);
+    mod.selected = new Set(prior.symbols);
+    mod.init = new Set(prior.lazyInitializers);
+  }
+  for (const file of JSON.parse(await readFile(resolve(root, 'src/client/rea/lazy-modules.json'), 'utf8'))) lazyFiles.add(file);
+} else if (rebuild) {
   for (const file of rebuild) {
     const mod = await load(file);
-    for (const name of previous.find(record => record.file === file).symbols) {
+    for (const name of records.get(file).symbols) {
       if (!boundary(file, name) && !mod.imports.has(name) && !mod.defs.has(name)) throw new Error(`Original binding is missing: ${file}:${name}`);
       mod.selected.add(name);
     }
@@ -459,7 +476,7 @@ if (rebuild) {
     for (const node of mod.ast.program.body) if (t.isExpressionStatement(node)) for (const name of references(node)) await select(mod, name);
   }
 }
-do {
+if (!locked) do {
   changed = false;
   for (const mod of modules.values()) for (const name of [...mod.selected]) {
     if (boundary(mod.file, name) || mod.imports.has(name)) continue;
@@ -477,7 +494,7 @@ do {
 const dynamicNamespaces = new Map();
 if (rebuild) for (const file of lazyFiles) {
   if (served.has(file)) continue;
-  if ((await readFile(resolve(root, 'src/client/rea', file), 'utf8')).includes('export const __opencuDynamicExports =')) dynamicNamespaces.set(file, []);
+  if (readGenerated(records.get(file)).includes('export const __opencuDynamicExports =')) dynamicNamespaces.set(file, []);
 }
 for (const mod of modules.values()) if (lazyFiles.has(mod.file)
   && [...mod.exports].some(([external, local]) => external !== local && mod.selected.has(external))) {
@@ -490,7 +507,7 @@ const provenance = [];
 for (const mod of modules.values()) {
   const out = ['import * as Host from "../host-boundaries.mjs";'];
   const exports = [];
-  const names = [...mod.selected].sort((a, b) => {
+  const names = locked ? [...mod.selected] : [...mod.selected].sort((a, b) => {
     const position = name => boundary(mod.file, name) || mod.imports.has(name) ? -1 : mod.defs.get(name)?.start ?? Infinity;
     return position(a) - position(b);
   });
@@ -667,21 +684,30 @@ for (const mod of modules.values()) {
   let output = out.join('\n') + '\n';
   if ([...dynamicNamespaces.keys()].some(file => output.includes(file))) {
     const imports = [];
-    traverse(parse(output, { sourceType: 'module' }), { CallExpression(path) {
-      if (!t.isImport(path.node.callee)) return;
-      const argument = path.node.arguments[0];
+    t.traverseFast(parse(output, { sourceType: 'module' }), node => {
+      if (!t.isCallExpression(node) || !t.isImport(node.callee)) return;
+      const argument = node.arguments[0];
       const file = t.isStringLiteral(argument) ? argument.value
         : t.isTemplateLiteral(argument) && !argument.expressions.length ? argument.quasis[0].value.cooked : null;
-      if (file?.startsWith('./') && dynamicNamespaces.has(file.slice(2))) imports.push(path.node.end);
-    } });
+      if (file?.startsWith('./') && dynamicNamespaces.has(file.slice(2))) imports.push(node.end);
+    });
     for (const end of imports.sort((a, b) => b - a)) output = output.slice(0, end) + '.then(module => module.__opencuDynamicExports)' + output.slice(end);
   }
-  if (!served.has(mod.file)) await writeFile(resolve(root, 'src/client/rea', mod.file), output);
-  provenance.push({ file: mod.file, source: originals.get(mod.file)?.vendor ?? resolve(packed, mod.file), sha256: mod.sha256, symbols: exports, lazyInitializers: [...mod.init].filter(n => mod.selected.has(n)), hostBoundaries: Object.keys(overrides[mod.file] ?? {}).filter(n => mod.selected.has(n)) });
+  let outputSha256;
+  if (!served.has(mod.file)) {
+    const prior = records.get(mod.file);
+    if (rebuild && !prior.outputSha256) {
+      await writeFile(resolve(root, 'src/client/rea', mod.file), output);
+    } else {
+      if (locked && !prior?.outputSha256) throw Error('Missing generated digest: ' + mod.file);
+      outputSha256 = storeModule(output, locked ? prior.outputSha256 : undefined);
+    }
+  }
+  provenance.push({ file: mod.file, outputSha256, source: originals.get(mod.file)?.vendor ?? resolve(packed, mod.file), sha256: mod.sha256, symbols: exports, lazyInitializers: [...mod.init].filter(n => mod.selected.has(n)), hostBoundaries: Object.keys(overrides[mod.file] ?? {}).filter(n => mod.selected.has(n)) });
 }
-if (!rebuild) {
+if (!rebuild && !locked) {
   await writeFile(resolve(root, 'vendor/build-inputs/rea/manifest.json'), JSON.stringify(manifest, null, 2) + '\n');
   await writeFile(resolve(root, 'src/client/rea/lazy-modules.json'), JSON.stringify([...lazyFiles], null, 2) + '\n');
 }
-await writeFile(resolve(root, 'src/client/rea/provenance.json'), JSON.stringify(rebuild ? previous.map(record => provenance.find(next => next.file === record.file) ?? record) : provenance, null, 2));
+if (!locked) await writeFile(resolve(root, 'src/client/rea/provenance.json'), JSON.stringify(rebuild ? previous.map(record => provenance.find(next => next.file === record.file) ?? record) : provenance, null, 2));
 console.log(`REA dependency closure: ${modules.size} chunks, ${provenance.reduce((n, r) => n + r.symbols.length, 0)} symbols`);

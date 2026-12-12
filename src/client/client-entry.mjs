@@ -1,6 +1,8 @@
-export { name, inject } from './client-contract.mjs';
+import { inject as dependencies } from './client-contract.mjs';
+export const inject = dependencies;
+export { name } from './client-contract.mjs';
 
-// Start fetching while the native conversation plugins initialize. The ES
+// Load only after DSH has published its native CU service. The ES
 // graph shares one REA renderer and loads Office/PDF engines only on demand.
 let runtime, loading;
 function loadRuntime() {
@@ -15,10 +17,12 @@ function loadRuntime() {
   pending.catch(() => { if (loading === pending) loading = undefined; });
   return pending;
 }
-loadRuntime();
 export function OverviewSlot(props) { return runtime.OverviewSlot(props); }
 export function getOverviewSlot(ctx) { return runtime.getOverviewSlot(ctx); }
-export async function apply(ctx) {
+export function apply(ctx) {
+  ctx.inject(['remote.cuaAccess'], scope => applyBrowser(scope));
+}
+export async function applyBrowser(ctx) {
   const module = await loadRuntime();
   if (ctx.fiber.uid === null) return;
   await module.apply(ctx);

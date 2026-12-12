@@ -1,4 +1,3 @@
-import { readFile } from 'node:fs/promises';
 import { basename, dirname, resolve } from 'node:path';
 import { dependencyRequire } from './dependencies.mjs';
 
@@ -7,14 +6,14 @@ const { parse } = require('@babel/parser');
 const traverse = require('@babel/traverse').default;
 
 /** Keep the original cursor and motion closure without the settings/React barrel's side effects. */
-export async function cursorModules(root) {
+export async function cursorModules(root, sources) {
   const directory = resolve(root, 'src/client/rea'), modules = new Map();
   const allowed = new Set(['cursor-chat-2be21330f98f.js', 'app-shared-2f2228189a8d.js', 'rolldown-runtime-2d059c5e81f4.js']);
   async function select(file, name) {
     if (dirname(file) !== directory || !allowed.has(basename(file))) throw new Error(`Unexpected cursor dependency: ${file}:${name}`);
     let module = modules.get(file);
     if (!module) {
-      const source = await readFile(file, 'utf8'), ast = parse(source, { sourceType: 'module' });
+      const source = sources.get(basename(file)), ast = parse(source, { sourceType: 'module' });
       let program; traverse(ast, { Program(path) { program = path; path.stop(); } });
       module = { source, program, selected: new Set(), declarations: new Set(), imports: new Map() };
       modules.set(file, module);
@@ -51,6 +50,6 @@ export async function cursorModules(root) {
     contents.set(file, [...imports, ...declarations, `export { ${[...module.selected].join(', ')} };`].join('\n'));
   }
   return { name: 'rea-cursor-closure', setup(build) {
-    build.onLoad({ filter: /\/src\/client\/rea\/.*\.js$/ }, args => contents.has(args.path) ? { contents: contents.get(args.path), loader: 'js' } : undefined);
+    build.onLoad({ filter: /[\\/]src[\\/]client[\\/]rea[\\/].*\.js$/ }, args => contents.has(args.path) ? { contents: contents.get(args.path), loader: 'js' } : undefined);
   } };
 }

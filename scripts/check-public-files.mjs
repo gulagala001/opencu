@@ -9,8 +9,13 @@ const forbidden=p=> /(?:^|\/)opencu-runtime-[^/]*(?:\/|$)/.test(p) || /^host\/bu
 const check=(paths,label)=>{const bad=paths.filter(forbidden);if(bad.length)throw Error(label+': '+bad.join('\n'));};
 const git=args=>execFileSync('git',args,{cwd:source,encoding:'utf8',maxBuffer:64*1024*1024});
 check(git(['ls-files','--cached','--others','--exclude-standard','-z']).split('\0').filter(Boolean),'Git public files');
-const base=git(['rev-parse','origin/main']).trim();
-for(const ref of git(['rev-list',`${base}..HEAD`]).trim().split('\n').filter(Boolean)) check(git(['ls-tree','-r','--name-only','-z',ref]).split('\0').filter(Boolean),'New history '+ref);
-const packed=JSON.parse(execFileSync('npm',['pack','--ignore-scripts','--dry-run','--json'],{cwd:root,encoding:'utf8',maxBuffer:64*1024*1024,stdio:['ignore','pipe','pipe']}))[0];
+const base = git(['for-each-ref', '--format=%(objectname)', 'refs/remotes/origin/main']).trim();
+const range = base ? base + '..HEAD' : 'HEAD';
+check(git(['log', '--root', '-m', '--no-renames', '--format=', '--name-only', '--diff-filter=AMT', '-z', range])
+  .split('\0').filter(Boolean), 'New history ' + range);
+const report=JSON.parse(execFileSync('npm',['pack','--ignore-scripts','--dry-run','--json'],{cwd:root,encoding:'utf8',maxBuffer:64*1024*1024,stdio:['ignore','pipe','pipe'] }));
+const reports = typeof report?.filename === 'string' ? [report] : Object.values(report ?? {});
+if (reports.length !== 1 || !Array.isArray(reports[0]?.files)) throw Error('Expected exactly one npm archive');
+const [packed] = reports;
 check(packed.files.map(f=>f.path),'Actual npm package');
 console.error(`Public files/history/package passed (${packed.files.length} package files).`);

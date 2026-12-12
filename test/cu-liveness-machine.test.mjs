@@ -127,4 +127,11 @@ test('platform exclusions are exact and missing real DSH SDK is an explicit inco
   await fs.writeFile(installation,'{}');await fs.writeFile(join(parent,'old-sdk/node_modules/@deepseek-ai/dsh/package.json'),'{"version":"0.2.0"}');
   const mismatched=await discoverDsh(parent,{installation});
   assert.equal(mismatched.available,false);assert.equal(mismatched.attempts[0].code,'DSH_VERSION_MISMATCH');
+  // The public engines range can be permissive. Verify the pinned SDK for each build.
+  for (const host of ['0.2.2-rc.3', '0.2.2-rc.5', '0.3.0-alpha.1']) {
+    await fs.writeFile(join(parent, 'package.json'), JSON.stringify({ engines: { dsh: '*' }, opencu: { host } }));
+    const result = await discoverDsh(parent, { installation });
+    assert.equal(result.expectedVersion, host);
+    assert.equal(result.attempts[0].code, 'DSH_VERSION_MISMATCH');
+  }
 });

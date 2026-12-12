@@ -106,8 +106,8 @@ test('unsupported browser integration never grants native application access', a
 test('client source wires the safe probe, retained approval/settings slots and visible diagnostic', async () => {
   const source = await readFile(new URL('../src/client/index.jsx', import.meta.url), 'utf8');
   const settings = await readFile(new URL('../src/client/capability-settings.jsx', import.meta.url), 'utf8');
-  assert.match(source, /const \{ desktop, error: desktopAdapterError \} = resolveDesktopBrowserHost\(\)/);
-  assert.match(source, /inAppBrowser: host\.service\.available, desktopAdapterError/);
+  assert.match(source, /const \{ desktop: integrated, error: desktopAdapterError \} = resolveDesktopBrowserHost\(\)/);
+  assert.match(source, /inAppBrowser: host\.service\.available,\s*desktopAdapterError: host\.service\.available \? null : desktopAdapterError/);
   assert.match(source, /name: 'settings\.section', id: 'opencu-capabilities'/);
   assert.match(source, /name: 'tool\.call\.toolview', key/);
   assert.match(settings, /state\.desktopAdapterError/);

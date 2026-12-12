@@ -56,7 +56,7 @@ test('real pending notification covers independent session callers and failed al
  }finally{await service.close();await rm(root,{recursive:true,force:true});}
 });
 test('real shared events include tool and direct runtime preview approvals without activity-running inference',async()=>{
- const {Context}=await import('@deepseek-ai/cordis');const{default:plugin}=await import('../src/dsh/index.mjs');
+ const {Context}=await import('@deepseek-ai/cordis');const{default:plugin}=await import('./library-fixture.mjs');
  const dir=await mkdtemp(join(tmpdir(),'opencu-pending-events-')),ctx=new Context();let releases=0;
  const native={listTargets:async()=>[target],select:async()=>target,verify:async()=>({valid:true,target}),observe:async()=>({}),act:async()=>({}),release:async()=>{releases++;return{released:true};},close:async()=>{}};
  let owner;

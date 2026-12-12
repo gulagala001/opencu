@@ -1,9 +1,14 @@
+import { readGenerated } from '../../scripts/rea-cache.mjs';
 import assert from 'node:assert/strict';
+import { createPendingAppApprovals } from '../../src/client/pending-app-approvals.mjs';
+import { createAppApprovalResponder } from '../../src/client/app-approval-response.mjs';
 import { readFile } from 'node:fs/promises';
 import vm from 'node:vm';
 
 const clientRoot = new URL('../../src/client/', import.meta.url);
 const cardFile = 'rea/computer-use-app-approval-request-card-82a4252ecef7.js';
+const cardRecord = JSON.parse(await readFile(new URL('rea/provenance.json', clientRoot))).find(entry => 'rea/' + entry.file === cardFile);
+const cardSource = readGenerated(cardRecord);
 const noop = () => {};
 const empty = () => ({});
 
@@ -120,7 +125,19 @@ export async function approvalFeedbackFixture(options = {}) {
   await index.evaluate();
   await index.namespace.apply(ctx);
   const services = modules.get('rea-services.mjs').namespace.services;
-  assert.equal(typeof services.computerUseSettings.respondAppApproval, 'function');
+  assert.equal(services.computerUseSettings, undefined, 'the browser enhancement must not register a desktop approval service');
+  if (options.realClient) return { calls, notices, scopes, effects, services, browserTabs, get activeReads() { return activeReads; } };
+
+  // The library card still supports standalone callers. Exercise its public
+  // manager and responder without reattaching either to DSH's service map.
+  const approvals = createPendingAppApprovals({ client, publish: () => noop });
+  const service = { respondAppApproval: createAppApprovalResponder({
+    request: (_method, response) => approvals.respond(response),
+    notify(conversationId, message) {
+      const scope = ctx.sessions.scope(conversationId);
+      if (scope) return ctx.conversation.input.for(scope).notify('error', message);
+    },
+  }) };
 
   const hooks = [];
   let hookIndex = 0;
@@ -146,11 +163,11 @@ export async function approvalFeedbackFixture(options = {}) {
   };
   for (const name of ['har', 'sA', 'Qhn', 'xS', 'tR', 'n5', 'gI', 'NL', 'aOr']) shared[name] = noop;
   const cardUrl = new URL(cardFile, clientRoot);
-  const card = new vm.SourceTextModule(await readFile(cardUrl, 'utf8'), {
+  const card = new vm.SourceTextModule(cardSource, {
     context, identifier: cardUrl.href, initializeImportMeta(meta) { meta.url = cardUrl.href; },
   });
   await card.link(name => {
-    if (name === '../host-boundaries.mjs') return synthetic('card-host', { services });
+    if (name === '../host-boundaries.mjs') return synthetic('card-host', { services: { computerUseSettings: service } });
     if (name === './app-shared-2f2228189a8d.js') return synthetic('card-react', shared);
     assert.equal(name, './rolldown-runtime-2d059c5e81f4.js');
     return synthetic('card-runtime', { o: initialize => {
@@ -169,7 +186,7 @@ export async function approvalFeedbackFixture(options = {}) {
   };
   return {
     calls, notices, scopeLookups, inputScopes, scopes, effects, settled, services, browserTabs,
-    service: services.computerUseSettings,
+    service,
     get activeReads() { return activeReads; },
     setActiveSession(value) { activeSession = value; },
     render(overrides = {}) {

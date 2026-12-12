@@ -40,7 +40,9 @@ for (const method of ['focus','act']) test(`extension ${method} cancels its comp
 // Production controller/backend/actions; only Playwright page/CDP endpoints simulated.
 // Endpoint logs prove cancellation/release ordering, not actual browser delivery.
 // Pending verification RPCs are always settled by fixture cleanup; no browser starts.
-async function setup(t,composed=false,releaseTimeoutMs=20){
+// The 20 ms action deadline is separate from flushing an acknowledged release
+// to disk. Use the short release deadline only in tests that exercise it.
+async function setup(t,composed=false,releaseTimeoutMs=250){
  const dir=await mkdtemp(join(tmpdir(),'opencu-verify-cancel-'));
  const events=[]; let foreground='A'; const hooks={};
  const pages=['A','B'].map(name=>{
@@ -113,7 +115,7 @@ test('an observation cancelled in the input queue cannot later run or release ow
 });
 for (const method of ['listTargets', 'selectTarget', 'openTarget', 'focus']) for (const stage of ['listTargets', 'listBrowsers']) {
  test(`stop releases held input during ${method} inventory ${stage}`, async t => {
-  const {controller:c,backend,A,B,events,ok}=await setup(t,false,250);
+  const {controller:c,backend,A,B,events,ok}=await setup(t);
   await ok(c.selectTarget({id:A.id})); await ok(c.act({action:'keyDown',key:'Shift'}));
   const entered=deferred(),gate=deferred(),original=backend[stage];
   backend[stage]=async()=>{entered.resolve();await gate.promise;return stage==='listTargets'?[A,B]:[{id:A.browserId,connected:true}];};
@@ -135,7 +137,7 @@ for (const method of ['listTargets', 'selectTarget', 'openTarget', 'focus']) for
 }
 
 test('close does not wait for discovery or its late rejection',async t=>{
- const {controller:c,backend,A,events,ok}=await setup(t,false,250);
+ const {controller:c,backend,A,events,ok}=await setup(t);
  await ok(c.selectTarget({id:A.id}));await ok(c.act({action:'keyDown',key:'Control'}));
  const entered=deferred(),gate=Promise.withResolvers();
  backend.listTargets=async()=>{entered.resolve();await gate.promise;return [];};
@@ -150,7 +152,7 @@ test('close does not wait for discovery or its late rejection',async t=>{
 });
 
 test('fresh stopped-state discovery can be cancelled again without changing control mode',async t=>{
- const {controller:c,backend,ok}=await setup(t,false,250);await ok(c.stop());
+ const {controller:c,backend,ok}=await setup(t);await ok(c.stop());
  const entered=deferred(),gate=deferred();backend.listTargets=async()=>{entered.resolve();await gate.promise;return [];};
  const pending=c.listTargets();await entered.promise;const stopped=c.stop();
  try {assert.equal(await settledWithin(stopped),true);await ok(stopped);assert.equal((await pending).error.code,'CONTROL_STOPPED');}
@@ -159,7 +161,7 @@ test('fresh stopped-state discovery can be cancelled again without changing cont
 });
 
 test('a cancelled discovery reports real release failure and requires an explicit release retry',async t=>{
- const {controller:c,backend,A,events,hooks,ok}=await setup(t,false,250);
+ const {controller:c,backend,A,events,hooks,ok}=await setup(t);
  await ok(c.selectTarget({id:A.id}));await ok(c.act({action:'keyDown',key:'Shift'}));
  const entered=deferred(),gate=deferred(),original=backend.listTargets;
  backend.listTargets=async()=>{entered.resolve();await gate.promise;return [A];};
@@ -175,7 +177,7 @@ test('a cancelled discovery reports real release failure and requires an explici
 });
 
 test('caller cancellation abandons only discovery and leaves held input for its owner',async t=>{
- const {controller:c,backend,A,events,ok}=await setup(t,false,250);
+ const {controller:c,backend,A,events,ok}=await setup(t);
  await ok(c.selectTarget({id:A.id}));await ok(c.act({action:'keyDown',key:'Shift'}));
  const entered=deferred(),gate=deferred(),original=backend.listTargets,aborter=new AbortController();
  backend.listTargets=async()=>{entered.resolve();await gate.promise;return [A];};
@@ -188,7 +190,7 @@ test('caller cancellation abandons only discovery and leaves held input for its 
 });
 
 test('inventory preserves partial provider errors and remains readable after stop',async t=>{
- const {controller:c,backend,A,B,ok}=await setup(t,false,250);
+ const {controller:c,backend,A,B,ok}=await setup(t);
  backend.listTargets=async()=>{throw Object.assign(Error('inventory unavailable'),{code:'FIXTURE_INVENTORY'});};
  let inventory=await ok(c.listTargets());assert.equal(inventory.errors[0].code,'FIXTURE_INVENTORY');
  backend.listTargets=async()=>[A,B];backend.listBrowsers=async()=>{throw Object.assign(Error('browsers unavailable'),{code:'FIXTURE_BROWSERS'});};
@@ -198,7 +200,7 @@ test('inventory preserves partial provider errors and remains readable after sto
 });
 
 for (const composed of [false,true]) test(`exact selection remains cancellable with composite=${composed}`,async t=>{
- const {controller:c,backend,A,B,events,hooks,ok}=await setup(t,composed,250);
+ const {controller:c,backend,A,B,events,hooks,ok}=await setup(t,composed);
  await ok(c.selectTarget({id:A.id}));await ok(c.act({action:'keyDown',key:'Shift'}));
  const entered=deferred(),gate=deferred(),original=backend.select;let selecting=false;
  backend.select=async(...args)=>{selecting=true;return original.apply(backend,args);};
@@ -213,7 +215,7 @@ for (const composed of [false,true]) test(`exact selection remains cancellable w
 });
 
 for (const composed of [false,true]) test(`second stop cancels resume selection with composite=${composed}`,async t=>{
- const {controller:c,backend,A,hooks,ok}=await setup(t,composed,250);
+ const {controller:c,backend,A,hooks,ok}=await setup(t,composed);
  await ok(c.selectTarget({id:A.id}));await ok(c.stop());
  const entered=deferred(),gate=deferred(),original=backend.select;let selecting=false;
  backend.select=async(...args)=>{selecting=true;return original.apply(backend,args);};
@@ -227,7 +229,7 @@ for (const composed of [false,true]) test(`second stop cancels resume selection 
 });
 
 test('abandoned composite discovery cannot publish late errors or query another provider',async t=>{
- const {backend,A}=await setup(t,false,250),entered=deferred(),gate=Promise.withResolvers(),aborter=new AbortController();let nextReads=0;
+ const {backend,A}=await setup(t),entered=deferred(),gate=Promise.withResolvers(),aborter=new AbortController();let nextReads=0;
  const composite=createCompositeBrowserBackend({browser:backend,dsh:{...backend,listTargets:async()=>{nextReads++;return [A];}}});
  backend.listTargets=async()=>{entered.resolve();await gate.promise;return [];};
  const old=composite.listTargets({signal:aborter.signal});await entered.promise;aborter.abort();
@@ -267,9 +269,9 @@ test('computer timeout releases held input during a stalled observation',async t
  try {
   await session.run({code:`var tab = await cua.getTab(${JSON.stringify(A.id)}); await tab.keyDown('Shift');`,timeoutMs:1000});
   backend.observe=async()=>{entered.resolve();await gate.promise;return {};};
-  const run=session.run({code:'await tab.getScreenshot();',timeoutMs:20});run.catch(()=>{});
-  await entered.promise;
+  const run=session.run({code:'await tab.getScreenshot();',timeoutMs:250});
   try {
+   await Promise.race([entered.promise, run.then(() => assert.fail('operation returned without reaching the stalled RPC'))]);
    assert.equal(await settledWithin(run),true,'timeout waits only for release acknowledgement');
    assert.deepEqual(events.filter(e=>e[1]==='up'),[['A','up','Shift']]);
   } finally {gate.resolve();await assert.rejects(run,e=>e.code==='COMPUTER_TIMEOUT');}
@@ -317,9 +319,9 @@ test('computer overall timeout completes despite stalled read-only verification'
  try{
   await session.run({code:`var tab = await cua.getTab(${JSON.stringify(A.id)}); await tab.keyDown('Shift');`,timeoutMs:1000});
   const entered=deferred(),gate=deferred();hooks.send=async(_,method)=>{if(method==='Target.getTargetInfo'){entered.resolve();await gate.promise;}};
-  const run=session.run({code:"await tab.type('never');",timeoutMs:20});run.catch(()=>{});
-  await entered.promise;
+  const run=session.run({code:"await tab.type('never');",timeoutMs:250});
   try{
+   await Promise.race([entered.promise, run.then(() => assert.fail('operation returned without reaching the stalled RPC'))]);
    assert.equal(await settledWithin(run),true,'COMPUTER_TIMEOUT handler can release and finish');
    assert.deepEqual(events.filter(e=>e[1]==='up'),[['A','up','Shift']]);
    assert.equal((await c.getState()).state.mode,'recovery_required');
@@ -390,7 +392,7 @@ test('release failure preserves held key on disk and blocks control until succes
  assert.deepEqual(events.filter(e=>e[1]==='text'),[['A','text','resumed']]);
 });
 test('in-flight down timeout keeps uncertain held state; retry releases original key after settlement',async t=>{
- const {dir,controller:c,A,events,hooks,ok}=await setup(t);
+ const {dir,controller:c,A,events,hooks,ok}=await setup(t,false,20);
  await ok(c.selectTarget({id:A.id}));const entered=deferred(),gate=deferred();
  hooks.down=async()=>{entered.resolve();await gate.promise;};
  const action=c.act({action:'keyDown',key:'Shift'});await entered.promise;

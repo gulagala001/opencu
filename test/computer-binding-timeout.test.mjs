@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {mkdir, mkdtemp, rm} from 'node:fs/promises';
 import {resolve, join} from 'node:path';
 import {Context} from '@deepseek-ai/cordis';
-import plugin from '../src/dsh/index.mjs';
+import plugin from './library-fixture.mjs';
 import {createBrowserPairing} from '../src/extension/pairing.mjs';
 import {createComputerSession} from '../src/dsh/computer.mjs';
 

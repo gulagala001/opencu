@@ -176,14 +176,9 @@ test('a throwing message getter cannot mask the original rejection', async () =>
   assert.deepEqual(fixture.notices, []);
 });
 
-test('neighboring approval read, remove and pending routes retain their response mapping', async () => {
-  const approvals = [{ bundleIdentifier: 'fixture.app' }], requests = [{ id: 'approval-1' }];
-  const fixture = await approvalFeedbackFixture({ request: () => Promise.resolve({ approvals, requests }) });
-  assert.equal(await fixture.service.getAppApprovals(), approvals);
-  assert.equal(await fixture.service.removeAppApproval('fixture.app'), approvals);
-  assert.equal(await fixture.service.getPendingAppApprovals('A'), requests);
-  assert.deepEqual(fixture.calls.map(call => call.method), ['appApprovals/read', 'appApprovals/remove', 'appApprovals/pending']);
-  assert.deepEqual(structuredClone(fixture.calls[1].response), { bundleIdentifier: 'fixture.app' });
-  assert.deepEqual(structuredClone(fixture.calls[2].response), { conversationId: 'A' });
+test('browser integration leaves DSH app approvals entirely with the host', async () => {
+  const fixture = await approvalFeedbackFixture();
+  assert.equal(fixture.services.computerUseSettings, undefined);
+  assert.deepEqual(fixture.calls, []);
   assert.deepEqual(fixture.notices, []);
 });

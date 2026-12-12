@@ -1,10 +1,11 @@
+import { macSwiftArgs } from '../src/native/build.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {execFile,spawn} from 'node:child_process';
 import {promisify} from 'node:util';
 import {createInterface} from 'node:readline';
 import fs from 'node:fs/promises';
-import {join,resolve} from 'node:path';
+import {join} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {createNativeBackend} from '../src/native/backend.mjs';
 import {createController} from '../src/core/controller.mjs';
@@ -22,15 +23,7 @@ test('macOS real native input survives human intervention, cancellation and rest
     const bundle=join(directory,'OpenCU Native Fixture.app'),executable=join(bundle,'Contents/MacOS/native-live');
     await fs.mkdir(join(bundle,'Contents/MacOS'),{recursive:true});
     await fs.writeFile(join(bundle,'Contents/Info.plist'),'<?xml version="1.0" encoding="UTF-8"?><plist version="1.0"><dict><key>CFBundleIdentifier</key><string>ai.opencu.verification-fixture</string><key>CFBundleName</key><string>OpenCU Native Fixture</string><key>CFBundleExecutable</key><string>native-live</string><key>CFBundlePackageType</key><string>APPL</string><key>NSHighResolutionCapable</key><true/></dict></plist>');
-    const {stdout}=await exec('/usr/bin/xcrun',['--find','swiftc']);
-    const include=resolve(stdout.trim(),'../../include/swift'),args=['swiftc'];
-    const maps=await Promise.all(['module.modulemap','bridging.modulemap'].map(name=>fs.readFile(join(include,name),'utf8').catch(error=>{if(error.code==='ENOENT')return '';throw error;})));
-    if(maps.every(map=>/module SwiftBridging/.test(map))){
-      const empty=join(directory,'empty.modulemap'),overlay=join(directory,'overlay.json');
-      await fs.writeFile(empty,'// Compilation-only duplicate module map.\n');
-      await fs.writeFile(overlay,JSON.stringify({version:0,roots:[{type:'file',name:join(include,'module.modulemap'),'external-contents':empty}]}));
-      args.push('-vfsoverlay',overlay,'-Xcc','-ivfsoverlay','-Xcc',overlay);
-    }
+    const args = await macSwiftArgs(directory);
     await exec('/usr/bin/xcrun',[...args,'-framework','AppKit','-framework','ApplicationServices',join(root,'test/fixtures/native-live.swift'),'-o',executable],{timeout:120000});
     let readyResolve,readyReject;
     const ready=new Promise((resolve,reject)=>{readyResolve=resolve;readyReject=reject;});

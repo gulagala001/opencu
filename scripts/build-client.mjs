@@ -1,3 +1,4 @@
+import { reaModules } from './rea-cache.mjs';
 import { lazyGrammars } from './build-rea-assets.mjs';
 import { dependencyRequire } from './dependencies.mjs';
 import { cursorModules } from './cursor-modules.mjs';
@@ -10,42 +11,40 @@ const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const require = dependencyRequire();
 const { build } = require('esbuild');
 const { parse } = require('acorn');
+const { parse: parseModule } = require('@babel/parser');
+const { cheap: visit } = require('@babel/traverse').default;
 const lazyModules = new Set(JSON.parse(await readFile(resolve(root, 'src/client/rea/lazy-modules.json'), 'utf8')));
 const resources = new Set(JSON.parse(await readFile(resolve(root, 'lib/rea-assets/manifest.json'), 'utf8')).map(record => record.file));
 const decoderCounts = { 'app-initial-c468e3fd7f91.js': 5 };
-const decoderTransforms = new Map();
-const preloadTransforms = new Map();
-let preloadTransformBytes = 0;
+// Use the same parser as REA extraction. Large flat barrels have thousands
+// of exports. A scope-free walk suffices for the exact import.meta.url idiom.
 function bundlePreloads(source) {
-  const key = source.includes('import.meta.url') ? createHash('sha256').update(source).digest('hex') : null;
-  if (key && preloadTransforms.has(key)) return preloadTransforms.get(key);
-  const ast = parse(source, { ecmaVersion: 'latest', sourceType: 'module' });
+  if (!source.includes('import.meta.url')) return source;
+  const ast = parseModule(source, { sourceType: 'module', attachComment: false });
   const edits = [];
-  function visit(node) {
-    if (!node || typeof node !== 'object') return;
-    if (node.type === 'CallExpression' && node.arguments.length === 3 &&
-      source.slice(node.arguments[2].start, node.arguments[2].end) === 'import.meta.url' &&
-      ['ArrowFunctionExpression', 'FunctionExpression'].includes(node.arguments[0].type)) {
-      const callback = node.arguments[0];
-      edits.push([node.start, callback.start, '('], [callback.end, node.end, ')()']);
-      visit(callback); return;
-    }
-    for (const value of Object.values(node)) if (Array.isArray(value)) value.forEach(visit); else if (value && typeof value === 'object') visit(value);
+  visit(ast, node => {
+    if (node.type !== 'CallExpression' || node.arguments.length !== 3) return;
+    const [callback, , url] = node.arguments;
+    if (url.type !== 'MemberExpression' || source.slice(url.start, url.end) !== 'import.meta.url'
+      || !['ArrowFunctionExpression', 'FunctionExpression'].includes(callback.type)) return;
+    edits.push([node.start, callback.start, '('], [callback.end, node.end, ')()']);
+  });
+  if (!edits.length) return source;
+  const parts = [];
+  let offset = 0;
+  for (const [start, end, text] of edits.sort((a, b) => a[0] - b[0] || b[1] - a[1])) {
+    // Preload expressions nested in discarded dependency arrays disappear
+    // with their container. Nested callbacks remain in source order.
+    if (start < offset) continue;
+    parts.push(source.slice(offset, start), text);
+    offset = end;
   }
-  visit(ast);
-  for (const [start, end, text] of edits.sort((a, b) => b[0] - a[0])) source = source.slice(0, start) + text + source.slice(end);
-  if (key && source.length * 2 <= 32 * 1024 * 1024) {
-    while (preloadTransformBytes + source.length * 2 > 32 * 1024 * 1024) {
-      const oldest = preloadTransforms.keys().next().value;
-      preloadTransformBytes -= preloadTransforms.get(oldest).length * 2; preloadTransforms.delete(oldest);
-    }
-    preloadTransforms.set(key, source); preloadTransformBytes += source.length * 2;
-  }
-  return source;
+  parts.push(source.slice(offset));
+  return parts.join('');
 }
 const manifest = JSON.parse(await readFile(resolve(root, 'vendor/build-inputs/rea/manifest.json'), 'utf8'));
 const originals = new Map(manifest.records.map(record => [basename(record.source), record]));
-const closure = JSON.parse(await readFile(resolve(root, 'src/client/rea/provenance.json'), 'utf8'));
+const { closure, sources, plugin: generatedRea } = reaModules();
 const prefixes = new Set(closure.map(record => record.file.replace(/-[a-f0-9]+\.js$/, '-')));
 const cssFiles = [...originals.keys()].filter(file => file.endsWith('.css') && [...prefixes].some(prefix => file.startsWith(prefix)));
 // Markup canvases need their original overlay sizing, including on Retina displays.
@@ -99,41 +98,45 @@ const cursorTokens = ['--blue-300', '--app-color-accent-blue'].map(name => {
   return declaration;
 });
 await writeFile(resolve(root, 'src/client/cursor-styles.css'), `[data-rea-root]{${cursorTokens.join(';')}}\n`);
+// One immutable input per file for this build. All client entry points
+// share the same decoder, resource and preload transforms.
+const processed = new Map();
+async function transformModule(file) {
+  let contents = sources.get(file);
+  if (Object.hasOwn(decoderCounts, file)) contents = optimizeBase64(contents, decoderCounts[file]);
+  const references = [...contents.matchAll(/new URL\(`([^`]+)`\s*,\s*import\.meta\.url\)\.href/g)];
+  for (const [expression, file] of references) {
+    if (file.startsWith('runtime.worker-') || file === 'pdf.worker.min-46513d3652c6.mjs') {
+      if (!resources.has(file)) throw new Error(`Missing served REA worker: ${file}`);
+      contents = contents.replace(expression, `new URL(${JSON.stringify(`/api/opencu/rea-assets/${file}`)}, document.baseURI).href`);
+      continue;
+    }
+    const data = await readFile(resolve(root, 'vendor/build-inputs/rea/assets', file));
+    const type = file.endsWith('.svg') ? 'image/svg+xml' : file.endsWith('.png') ? 'image/png' : file.endsWith('.webp') ? 'image/webp' : file.endsWith('.avif') ? 'image/avif' : /\.m?js$/.test(file) ? 'text/javascript' : 'application/octet-stream';
+    contents = contents.replace(expression, JSON.stringify(`data:${type};base64,${data.toString('base64')}`));
+  }
+  // esbuild owns the bundled lazy resources and CSS; Vite's deployment-relative
+  // preload URLs are not valid inside DSH's module factory.
+  contents = bundlePreloads(contents);
+  if (file === 'walnut-reader-a850015a2722.js') contents = contents.replaceAll('import.meta.url', 'new URL("/api/opencu/rea-assets/walnut-reader-a850015a2722.js", document.baseURI).href');
+  return contents;
+}
 const clientOptions = {
   absWorkingDir: root, entryPoints: ['src/client/index.jsx'], outfile: 'lib/client.js', bundle: true, format: 'cjs', banner: { js: 'window.__ModuleLoader__.load({id:"opencu",factory:(require)=>{var module={exports:{}};var exports=module.exports;' }, footer: { js: 'return module.exports;}});' }, platform: 'browser', target: 'es2022', jsx: 'automatic', charset: 'utf8', minifySyntax: true, minifyIdentifiers: true, minifyWhitespace: true, keepNames: true,
   nodePaths: [resolve(root, '.local/frontend-deps/node_modules')], external: ['react-host'], loader: { '.css': 'text', '.svg': 'dataurl', '.png': 'dataurl' },
   define: { 'process.env.NODE_ENV': '"production"', 'import.meta.url': 'document.baseURI', 'import.meta.resolve': 'undefined' },
   plugins: [{ name: 'dsh-host-react', setup(build) {
-    build.onLoad({ filter: /\/src\/client\/rea\/.*\.js$/ }, async args => {
-      let contents = await readFile(args.path, 'utf8');
+    build.onLoad({ filter: /[\\/]src[\\/]client[\\/]rea[\\/].*\.js$/ }, async args => {
       const file = basename(args.path);
+      if (!processed.has(file)) processed.set(file, transformModule(file));
+      let contents = await processed.get(file);
       // This generated helper has no host consumers. Its unused back-edge to
       // the component adapters would run ES chunks before their helpers exist.
       if (file === 'rolldown-runtime-2d059c5e81f4.js' && build.initialOptions.format === 'esm') {
         contents = contents.replace('import * as Host from "../host-boundaries.mjs";\n', '');
         if (/\bHost\b/.test(contents)) throw new Error('REA runtime acquired host dependencies');
       }
-      if (Object.hasOwn(decoderCounts, file)) {
-        const key = createHash('sha256').update(contents).digest('hex');
-        if (decoderTransforms.get(file)?.key !== key) decoderTransforms.set(file, { key, contents: optimizeBase64(contents, decoderCounts[file]) });
-        contents = decoderTransforms.get(file).contents;
-      }
-      const references = [...contents.matchAll(/new URL\(`([^`]+)`\s*,\s*import\.meta\.url\)\.href/g)];
-      for (const [expression, file] of references) {
-        if (file.startsWith('runtime.worker-') || file === 'pdf.worker.min-46513d3652c6.mjs') {
-          if (!resources.has(file)) throw new Error(`Missing served REA worker: ${file}`);
-          contents = contents.replace(expression, `new URL(${JSON.stringify(`/api/opencu/rea-assets/${file}`)}, document.baseURI).href`);
-          continue;
-        }
-        const data = await readFile(resolve(root, 'vendor/build-inputs/rea/assets', file));
-        const type = file.endsWith('.svg') ? 'image/svg+xml' : file.endsWith('.png') ? 'image/png' : file.endsWith('.webp') ? 'image/webp' : file.endsWith('.avif') ? 'image/avif' : /\.m?js$/.test(file) ? 'text/javascript' : 'application/octet-stream';
-        contents = contents.replace(expression, JSON.stringify(`data:${type};base64,${data.toString('base64')}`));
-      }
-      // esbuild owns the bundled lazy resources and CSS; Vite's deployment-relative
-      // preload URLs are not valid inside DSH's module factory.
-      contents = bundlePreloads(contents);
-      if (basename(args.path) === 'walnut-reader-a850015a2722.js') contents = contents.replaceAll('import.meta.url', 'new URL("/api/opencu/rea-assets/walnut-reader-a850015a2722.js", document.baseURI).href');
-      return { contents, loader: 'js' };
+      return { contents, loader: 'js', resolveDir: dirname(args.path) };
     });
     build.onResolve({ filter: /^react-host$/ }, () => build.initialOptions.format === 'esm'
       ? { path: resolve(root, 'src/client/host-react.mjs') } : build.initialOptions.format === 'cjs'
@@ -146,7 +149,7 @@ const clientOptions = {
       if (lazyGrammars.has(file)) return { path: `/api/opencu/rea-assets/${file}`, external: true };
       if (!lazyModules.has(file)) return { path: args.path, external: true };
     });
-  } }],
+  } }, generatedRea],
   logLevel: 'info',
 };
 // ES chunks preserve the original dynamic component boundaries and share the
@@ -176,7 +179,7 @@ if (!clientBundle.startsWith(clientOptions.banner.js) || !clientBundle.trimEnd()
 await build({ ...clientOptions, entryPoints: ['src/client/browser-surface.jsx'], outfile: 'lib/browser-surface.js', format: 'iife', banner: {}, footer: {} });
 await writeFile(resolve(root, 'lib/browser-surface.html'), '<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"></head><body><div id="root"></div><script src="browser-surface.js"></script></body></html>\n');
 await build({ ...clientOptions, entryPoints: ['src/client/presentation.jsx'], outfile: 'lib/presentation.js', format: 'iife', banner: {}, footer: {} });
-await build({ ...clientOptions, entryPoints: ['src/client/page-cursor.mjs'], outfile: 'lib/page-cursor.js', format: 'iife', banner: {}, footer: {}, minify: true, keepNames: false, plugins: [await cursorModules(root), ...clientOptions.plugins] });
+await build({ ...clientOptions, entryPoints: ['src/client/page-cursor.mjs'], outfile: 'lib/page-cursor.js', format: 'iife', banner: {}, footer: {}, minify: true, keepNames: false, plugins: [await cursorModules(root, sources), ...clientOptions.plugins] });
 await writeFile(resolve(root, 'extension/page-cursor.js'), await readFile(resolve(root, 'lib/page-cursor.js')));
 await writeFile(resolve(root, 'lib/cursor.html'), '<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta http-equiv="Content-Security-Policy" content="default-src \'none\'; script-src \'self\'; style-src \'unsafe-inline\'; img-src data: blob:;"></head><body style="margin:0;background:transparent"><script src="page-cursor.js"></script></body></html>\n');
 await writeFile(resolve(root, 'lib/presentation.html'), '<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta http-equiv="Content-Security-Policy" content="default-src \'none\'; script-src \'self\'; style-src \'unsafe-inline\'; img-src data: blob:; font-src data:; connect-src data: blob:; media-src blob:; worker-src data: blob:"></head><body><div id="root"></div><script src="presentation.js"></script></body></html>\n');

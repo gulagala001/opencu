@@ -7,7 +7,7 @@ import { dirname, join, relative, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
-const sourceTarget = targetFor(JSON.parse(readFileSync(join(root, 'package.json'))).engines.dsh);
+const sourceTarget = targetFor(JSON.parse(readFileSync(join(root, 'package.json'))).opencu.host);
 export const commit = sourceTarget.commit;
 export const cacheName = 'dsh-sdk-' + commit.slice(0, 8);
 const upstream = 'https://github.com/deepseek-ai/deepseek-harness.git';

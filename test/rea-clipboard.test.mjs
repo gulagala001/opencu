@@ -1,3 +1,4 @@
+import { reaModules } from '../scripts/rea-cache.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createServer } from 'node:http';
@@ -70,7 +71,7 @@ test('REA copy, navigation and file actions use DSH services and honor failure r
       b.onResolve({ filter: /^react-host$/ }, () => ({ path: require.resolve('react') }));
       b.onResolve({ filter: /^(react|react-dom|react-compiler-runtime)(\/|$)/ }, args => ({ path: require.resolve(args.path) }));
       b.onResolve({ filter: /.*/ }, args => args.kind === 'dynamic-import' ? { path: args.path, external: true } : undefined);
-    } }],
+    } }, reaModules().plugin],
   });
   const requests = [];
   const server = createServer((req, res) => {

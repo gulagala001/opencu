@@ -4,6 +4,10 @@ OpenCU 是 DSH 插件：新控制核心、浏览器／原生／扩展后端配�
 
 源码默认适配 DSH `0.2.2-rc.3`。`rc1`、`021rc2`、`021rc3` 分别使用精确匹配的 SDK、冻结依赖锁与宿主适配器；每份包只用于自己的完整宿主版本。
 
+## 前端构建
+
+运行 `npm run build:client`。首次构建从仓库内 `vendor/build-inputs/rea/` 提取 `src/client/rea/provenance.json` 列出的模块，校验原件和提取结果的 SHA-256，在 `.cache/rea/` 缓存可重复生成的中间文件。之后的构建仍会校验每个模块。更新提取规则时用 `npm run rea:check` 从本地原件完整重建并核对。发布包不携带这份缓存，安装后无需联网下载 REA。
+
 ## 加载
 
 各宿主分别精确匹配 SDK 与框架：DSH `0.2.1-rc.1`／`0.2.1-rc.2`／`0.2.2-rc.3` 均使用 Cordis `4.1.0`／Schemastery `3.19.0`。插件包根入口和 `opencu/dsh` 均为 Cordis Host 插件，依赖宿主真实 `tools` 和 `attachments` 服务。不需要另开 OpenCU 服务，也不接受外部 origin/token。由 DSH profile 加载：

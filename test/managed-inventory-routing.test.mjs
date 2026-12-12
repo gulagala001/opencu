@@ -10,7 +10,7 @@ import { createRequire } from 'node:module';
 import { pathToFileURL } from 'node:url';
 import ToolRuntime from '@deepseek-ai/dsh-tools';
 import AttachmentStore from '@deepseek-ai/dsh-attachment';
-import plugin from '../src/dsh/index.mjs';
+import plugin from './library-fixture.mjs';
 import { createComputerSession } from '../src/dsh/computer.mjs';
 import { discoveryPorts } from '../src/extension/listen.mjs';
 

@@ -1,13 +1,16 @@
 export function createBrowserHistoryHost(client, desktop) {
   const requests = new Map();
   const durations = { lastHour: 3600000, lastDay: 86400000, lastWeek: 604800000, lastMonth: 2419200000, allTime: Infinity };
-  let profile, closed = false;
+  let profile, closing, closed = false;
+  const operations = new Set();
   async function profileOperation(operation, args = {}) {
     if (closed || !desktop?.profile || !desktop?.acquireOpenCU) throw new Error('The browser profile host is unavailable');
     profile ??= desktop.acquireOpenCU().catch(error => { profile = undefined; throw error; });
     const lease = await profile;
     if (closed) throw new Error('The browser profile host is closing');
-    return desktop.profile(lease.lease, operation, args);
+    const work = desktop.profile(lease.lease, operation, args);
+    operations.add(work);
+    try { return await work; } finally { operations.delete(work); }
   }
   function retained(promise) { promise[Symbol.dispose] = () => { promise.catch(error => console.error('OpenCU browsing data', error)); }; return promise; }
   function since(timeRange) {
@@ -15,6 +18,7 @@ export function createBrowserHistoryHost(client, desktop) {
     return Math.max(0, Date.now() - durations[timeRange]);
   }
   function request(method, args) {
+    if (closed) return retained(Promise.reject(new Error('The browser history host is closing')));
     const abort = new AbortController();
     const result = client.request(`history/${method}`, args, abort.signal).then(response => response.value);
     result[Symbol.dispose] = () => abort.abort();
@@ -28,11 +32,21 @@ export function createBrowserHistoryHost(client, desktop) {
       result[Symbol.dispose] = () => {};
       return result;
     },
-    getBrowsingDataSummary: timeRange => retained(Promise.all([request('summary', { timeRange }),
-      desktop?.profile ? profileOperation('summary') : {}, client.request('downloads/history', { maxResults: 1000 }),
-    ]).then(([history, profile, { value }]) => ({ ...history, ...profile,
-      downloads: { count: value.downloads.filter(item => item.startedAtMs >= since(timeRange) && !['started', 'in_progress', 'paused'].includes(item.status)).length } }))),
+    getBrowsingDataSummary: timeRange => retained((async () => {
+      if (closed) throw new Error('The browser history host is closing');
+      const start = since(timeRange);
+      const [history, profile, { value }] = await Promise.all([request('summary', { timeRange }),
+        desktop?.profile ? profileOperation('summary') : {},
+        client.request('downloads/history', { summarySince: start, maxResults: 1000 }),
+      ]);
+      // Legacy hosts return the original page. A current host counts exactly
+      // the records that the matching clear operation would remove.
+      const count = value.count ?? value.downloads.filter(item => item.startedAtMs >= start
+        && !['started', 'in_progress', 'paused'].includes(item.status)).length;
+      return { ...history, ...profile, downloads: { count } };
+    })()),
     clearBrowsingData: ({ dataTypes, timeRange }) => retained((async () => {
+      if (closed) throw new Error('The browser history host is closing');
       const start = since(timeRange);
       if (!Array.isArray(dataTypes) || dataTypes.some(type => !['history', 'downloads', 'siteData', 'cache'].includes(type))) throw new Error('Unsupported browsing data category');
       const native = dataTypes.filter(type => ['siteData', 'cache'].includes(type));
@@ -46,7 +60,12 @@ export function createBrowserHistoryHost(client, desktop) {
     const text = args.input.text.trim();
     const { value: entries } = await client.request('history/search', { text, maxResults: 30 }, signal);
     if (signal.aborted) return;
-    const unique = [...new Map(entries.map(entry => [entry.url, entry])).values()].slice(0, 8);
+    const seen = new Set(), unique = [];
+    for (const entry of entries) {
+      if (seen.has(entry.url)) continue;
+      seen.add(entry.url); unique.push(entry);
+      if (unique.length === 8) break;
+    }
     const matches = unique.map(entry => ({ type: 'history-url', destinationURL: entry.url, fillIntoEdit: entry.url,
       contents: entry.url, description: entry.title, contentsClass: [], descriptionClass: [],
       inlineAutocompletion: '', isSearch: false, deletable: true, deleteToken: JSON.stringify({ url: entry.url, visitTime: entry.visitTime }) }));
@@ -54,6 +73,7 @@ export function createBrowserHistoryHost(client, desktop) {
   }
   const browserAutocomplete = {
     start(args, callback) {
+      if (closed) return retained(Promise.reject(new Error('The browser history host is closing')));
       browserAutocomplete.stop(args);
       const abort = new AbortController();
       const key = args.requestId;
@@ -75,5 +95,14 @@ export function createBrowserHistoryHost(client, desktop) {
     recordNavigation() { /* Committed guest navigation records the actual URL and page title. */ },
   };
   return { browsingHistory, browserAutocomplete, record: args => request('record', args),
-    async dispose() { closed = true; for (const { abort } of requests.values()) abort.abort(); requests.clear(); if (profile) await desktop.release((await profile).lease); } };
+    dispose() {
+      closed = true;
+      for (const { abort } of requests.values()) abort.abort();
+      requests.clear();
+      return closing ??= (async () => {
+        await Promise.allSettled([...operations]);
+        if (profile) await desktop.release((await profile).lease);
+      })().catch(error => { closing = undefined; throw error; });
+    },
+  };
 }

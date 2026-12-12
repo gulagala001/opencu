@@ -9,7 +9,7 @@ export function assignmentTargets(node, t) {
   return [];
 }
 
-export function indexReaModule(mod, { traverse, t, initBody }) {
+export function indexReaModule(mod, { traverse, t, initBody, bindingsOnly = false }) {
   const nodes = mod.ast.program.body;
   const flat = nodes.every(node => t.isImportDeclaration(node) || t.isVariableDeclaration(node)
     || (t.isFunctionDeclaration(node) || t.isClassDeclaration(node)) && node.id
@@ -42,7 +42,7 @@ export function indexReaModule(mod, { traverse, t, initBody }) {
   if (!flat) {
     traverse(mod.ast, { Program(path) {
       for (const [name, binding] of Object.entries(path.scope.bindings)) mod.defs.set(name, binding.path.node);
-      path.traverse({ AssignmentExpression: owners }); path.stop();
+      if (!bindingsOnly) path.traverse({ AssignmentExpression: owners }); path.stop();
     } });
     traverse.cache.clear(); return;
   }
@@ -53,6 +53,7 @@ export function indexReaModule(mod, { traverse, t, initBody }) {
     else if (t.isVariableDeclaration(node)) for (const declaration of node.declarations) for (const name of Object.keys(t.getBindingIdentifiers(declaration.id))) define(name, declaration);
     else if (t.isFunctionDeclaration(node) || t.isClassDeclaration(node)) define(node.id.name, node);
   }
+  if (bindingsOnly) return;
   for (const node of nodes) {
     if (t.isImportDeclaration(node) || t.isExportNamedDeclaration(node) || t.isExportAllDeclaration(node)) continue;
     traverse(t.file(t.program([node])), { AssignmentExpression: owners });

@@ -41,6 +41,8 @@ test('adapter loads in a real isolated DSH profile and projects a real screensho
           { id: 'attachments', name: requireDsh.resolve('@deepseek-ai/dsh-attachment-local'), config: { dshHome: home } },
         ] }] } },
     });
+    runtime.ctx.provide('computerUse', {});
+    runtime.ctx.provide('cuaAccess', {});
     plugin = await runtime.ctx.plugin(openCU.default, config);
     const tools = runtime.ctx.get('tools');
     assert.ok(tools, 'real ToolRuntime mounted');

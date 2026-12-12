@@ -151,7 +151,7 @@ for (const kind of ['classic-module-loader', 'esm-createOpenCU']) await test(kin
       conversation: {}, sessions: {}, inputTriggers: { registerSource: () => noop },
       configForms: { describe: () => observable({ view: { namespaces: [] } }), get: () => observable({ value: {} }) },
       uiWorkspace: {},
-      uiSession: { registerPendingInteraction: () => () => noop },
+      uiSession: { registerPendingInteraction: () => assert.fail('the native owner manages application approvals') },
       uiConversation: { userText: { register(rule) {
         assert.equal(rule.id, 'opencu.annotations');
         const registration = { phase: 'user-text', id: rule.id };
@@ -169,17 +169,36 @@ for (const kind of ['classic-module-loader', 'esm-createOpenCU']) await test(kin
       result.lifecycle.push({ step, activeSlots: activeSlots.size, restoredGlobalLeaks: leaked });
     };
     try {
-      const first = root.plugin(plugin); await first;
-      assert.equal(activeSlots.size, 27); checkpoint('first-apply');
+      const settle = async owner => {
+        await owner;
+        const fibers = [...root.registry.values()].flatMap(runtime => [...runtime.fibers]);
+        await Promise.all(fibers.map(fiber => fiber.inertia));
+      };
+      const first = root.plugin(plugin); await settle(first);
+      assert.equal(activeSlots.size, 0); checkpoint('waiting-for-native-service');
+      assert.equal(chunks.size, 0, 'no browser graph before the provider is ready');
+      const releaseNative = root.provide('remote.cuaAccess', {});
+      await settle(first);
+      // The 26 browser integrations stay intact. The host owns the approval composer.
+      const browserSlots = 26;
+      assert.equal(activeSlots.size, browserSlots); checkpoint('first-apply');
+      assert.ok([...activeSlots].some(slot => slot.id === 'opencu-capabilities'));
+      assert.ok(![...activeSlots].some(slot => slot.name === 'conversation.composer'));
+      await releaseNative();
+      await settle(first);
+      assert.equal(activeSlots.size, 0); checkpoint('native-service-released');
+      root.provide('remote.cuaAccess', {});
+      await settle(first);
+      assert.equal(activeSlots.size, browserSlots); checkpoint('native-service-restored');
       const alternate = await instantiate();
-      const second = root.plugin(alternate); await second;
-      assert.equal(activeSlots.size, 27); checkpoint('second-owner');
+      const second = root.plugin(alternate); await settle(second);
+      assert.equal(activeSlots.size, browserSlots); checkpoint('second-owner');
       await first.dispose();
-      assert.equal(activeSlots.size, 27); checkpoint('first-owner-disposed');
+      assert.equal(activeSlots.size, browserSlots); checkpoint('first-owner-disposed');
       await second.dispose();
       assert.equal(activeSlots.size, 0); checkpoint('all-owners-disposed');
-      const remount = root.plugin(plugin); await remount;
-      assert.equal(activeSlots.size, 27); checkpoint('remount');
+      const remount = root.plugin(plugin); await settle(remount);
+      assert.equal(activeSlots.size, browserSlots); checkpoint('remount');
       await remount.dispose();
       assert.equal(activeSlots.size, 0); checkpoint('remount-disposed');
       result.stage = 'slots-registered';

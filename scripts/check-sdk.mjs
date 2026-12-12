@@ -32,22 +32,40 @@ try {
   dataDir = await mkdtemp(join(scratch, 'opencu-runtime-'));
   const { default: LocalAttachmentStore } = await import(pathToFileURL(require.resolve('@deepseek-ai/dsh-attachment-local')));
   await runtime.plugin(LocalAttachmentStore, { dshHome: dataDir });
-  // Verify registration/execution/disposal in the actual matching ToolRuntime, without GUI or system input.
-  owner = await runtime.plugin(plugin, { dataDir, browserEnabled: false, nativeEnabled: false, extensionEnabled: false });
+  // rc hosts expose a real ToolRuntime but no desktop CU provider. Exercise
+  // both service lifetimes with inert capability markers, without GUI input.
   const tools = runtime.get('tools');
-  for (const definition of TOOLS) if (!tools.get(definition.name)) throw new Error(`Tool was not registered: ${definition.name}`);
+  const browserTools = TOOLS.filter(tool => tool.name !== 'opencu_permissions');
+  const expectTools = async active => {
+    for (let i = 0; i < 100; i++) {
+      const mismatch = TOOLS.find(tool => Boolean(tools.get(tool.name)) !== (active && browserTools.includes(tool)));
+      if (!mismatch) return;
+      if (i === 99) throw Error(`Unexpected tool registration (${active ? 'active' : 'inactive'}): ${mismatch.name}`);
+      await new Promise(resolve => setImmediate(resolve));
+    }
+  };
+  owner = await runtime.plugin(plugin, { dataDir, browserEnabled: false, nativeEnabled: false, extensionEnabled: false });
+  await expectTools(false);
+  runtime.provide('computerUse', {});
+  await expectTools(false);
+  const withdraw = runtime.provide('cuaAccess', {});
+  await expectTools(true);
   const batch = await tools.execute({ calls: [{ type: 'tool-call', id: 'opencu-sdk-state', name: 'opencu_state', arguments: '{}' }], signal: new AbortController().signal });
   if (batch.results.length !== 1) throw new Error('Expected exactly one native state result');
   const result = batch.results[0].result;
   if (result.isError) throw new Error(JSON.stringify(result));
   const state = JSON.parse(result.content.find(block => block.type === 'text').text);
   if (!state.ok || state.state.releasePending) throw new Error('OpenCU state did not execute through matching ToolRuntime');
+  await withdraw();
+  await expectTools(false);
+  runtime.provide('cuaAccess', {});
+  await expectTools(true);
   await owner.dispose(); owner = undefined;
-  for (const definition of TOOLS) if (tools.get(definition.name)) throw new Error(`Tool was not removed: ${definition.name}`);
+  await expectTools(false);
   const retained = JSON.parse(await readFile(join(dataDir, 'controller.json'), 'utf8'));
   if (!retained.closed || retained.releasePending) throw new Error('OpenCU unload did not retain successful release state');
 } finally {
   try { if (owner) await owner.dispose(); }
   finally { try { await runtime.fiber.dispose(); } finally { if (dataDir) await rm(dataDir, { recursive: true, force: true }); } }
 }
-console.log(`OpenCU matching Host SDK loaded; scope retained; ${TOOLS.length} real ToolRuntime registrations executed and disposed; core close state retained`);
+console.log(`OpenCU matching Host SDK loaded; scope retained; browser registrations followed both provider lifetimes; native state ran; close receipt retained`);

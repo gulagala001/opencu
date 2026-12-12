@@ -21,7 +21,28 @@ const surface = globalThis.opencuSurface, desktop = desktopBrowserHost();
 const bridge = { ...surface, call: (...args) => surface.call(...args).then(unwrapOpenCU) };
 const owner = (method, args) => bridge.call('requestOwner', { method, args });
 const report = error => { console.error('OpenCU browser surface', error); void bridge.call('publish', { event: { type: 'error', message: error.message } }).catch(failure => console.error('OpenCU surface error delivery', failure)); };
-let host, driver, cleanup, target, init, readyResolve, readyReject;
+let host, driver, detachDriver, closing, target, init, readyResolve, readyReject;
+const cleanup = [];
+let retiring = false;
+function disposeSurface() {
+  retiring = true;
+  return closing ??= (async () => {
+    await detachDriver?.();
+    // A partial mount owns only the registrations that succeeded. Keep the
+    // bridge for retries until every cleanup has acknowledged retirement.
+    const failures = [], retry = [];
+    for (const release of cleanup.splice(0).reverse()) {
+      try { await release(); }
+      catch (error) { failures.push(error); retry.push(release); }
+    }
+    if (failures.length) {
+      cleanup.push(...retry.reverse());
+      throw new AggregateError(failures, 'OpenCU browser surface cleanup failed');
+    }
+    listen();
+    return { released: true };
+  })().catch(error => { closing = undefined; throw error; });
+}
 const ready = new Promise((resolve, reject) => { readyResolve = resolve; readyReject = reject; });
 ready.catch(report);
 const placementListeners = new Set();
@@ -29,7 +50,8 @@ let detached = false, physicalSurfaceVisible = () => {};
 const listen = bridge.subscribe(event => {
   if (event.type === 'placement') { detached = event.detached; for (const listener of placementListeners) listener(); return; }
   if (event.type !== 'request') return;
-  void ready.then(async () => {
+  const work = event.method === 'dispose' ? ready.catch(() => {}).then(disposeSurface) : ready.then(async () => {
+    if (retiring) throw new Error('The browser surface is closing');
     switch (event.method) {
       case 'ready': return { ...driver.metadata(), navigationError: Initial.AW.getSnapshot(init.sessionId, init.tabId)?.navigationError ?? null };
       case 'visibility': physicalSurfaceVisible(event.args.visible); return true;
@@ -39,7 +61,6 @@ const listen = bridge.subscribe(event => {
       case 'preview': return driver.preview();
       case 'act': return driver.act(event.args);
       case 'focus': return host.service.runPageCommand({ conversationId: init.sessionId, browserTabId: init.tabId, command: { type: 'focus' } });
-      case 'dispose': await driver.release(); await cleanup(); return { released: true };
       case 'navigationSnapshot': return desktop.automation(host.leaseFor(init.sessionId, init.tabId), 'navigationSnapshot', {});
       case 'restoreNavigation': return desktop.automation(host.leaseFor(init.sessionId, init.tabId), 'restoreNavigation', event.args);
       case 'runPageCommand': return host.service.runPageCommand(event.args);
@@ -51,7 +72,8 @@ const listen = bridge.subscribe(event => {
       case 'sendAnnotations': return host.service.sendAnnotations(init.sessionId, event.args.directly);
       default: throw new Error('Unknown browser surface operation: ' + event.method);
     }
-  }).then(result => bridge.call('reply', { id: event.id, result }), error => bridge.call('reply', { id: event.id, error: { message: error.message, code: error.code, details: error.details } })).catch(report);
+  });
+  void work.then(result => bridge.call('reply', { id: event.id, result }), error => bridge.call('reply', { id: event.id, error: { message: error.message, code: error.code, details: error.details } })).catch(report);
 });
 
 /** The real REA recovery view, confined to the existing browser content pane. */
@@ -99,7 +121,10 @@ async function mount() {
   container.style.cssText = 'height:100%;width:100%;min-height:0;position:relative';
   adoptReaStyles(document, styles, guestPortalStyles);
   const { portal, dispose: disposePortal } = createReaPortal(styles, container);
-  const client = createCoreClient(); client.start();
+  cleanup.push(disposePortal);
+  const client = createCoreClient();
+  cleanup.push(() => client.dispose());
+  client.start();
   const settings = {
     readAll: () => owner('settings.readAll'),
     read: key => owner('settings.readAll').then(value => ({ effective: value.values[key], configured: value.configuredValues[key] })),
@@ -121,6 +146,7 @@ async function mount() {
   const releaseVisibility = bridge.subscribe(event => {
     if (event.type === 'visibility') { physicalVisible = event.visible; for (const listener of visibleListeners) listener(); }
   });
+  cleanup.push(releaseVisibility, () => visibleListeners.clear(), () => placementListeners.clear());
   const tab = { id: init.tabId, kind: 'browser', navigation: { params: { url: init.initialUrl } } };
   const staticSession = { getSnapshot: () => init.sessionId, subscribe: () => () => {} };
   const sidebar = {
@@ -134,20 +160,34 @@ async function mount() {
   const transport = {
     rendererId: target.identity.rendererId, targetFor: () => driver?.metadata() ?? target, setTabOwner() {},
     async attach(element, options) {
-      driver = createGuestDriver(element, target, () => {}, () => owner('focusPage'), options.cursor, options.capture, options.automate);
-      const unwatch = watchGuestClosure(element, driver,
+      const attached = createGuestDriver(element, target, () => {}, () => owner('focusPage'), options.cursor, options.capture, options.automate);
+      driver = attached;
+      const unwatch = watchGuestClosure(element, attached,
         release => bridge.call('publish', { event: { type: 'closed', release } }), report);
-      return () => { unwatch(); return driver.release(); };
+      let pending;
+      // Both host cleanup and the surface shutdown path may request this
+      // detach. Capture this guest, and publish retirement only after success.
+      const detach = () => pending ??= (async () => {
+        const result = await attached.release();
+        unwatch();
+        if (driver === attached) { driver = undefined; detachDriver = undefined; }
+        return result;
+      })().catch(error => { pending = undefined; throw error; });
+      detachDriver = detach;
+      return detach;
     },
   };
   const history = createBrowserHistoryHost(client, desktop);
+  cleanup.push(() => history.dispose());
   const downloads = createDownloadsHost({ desktop, client, settings, downloadUrl: url => host.service.downloadUrl(url) });
+  cleanup.push(() => downloads.dispose());
   host = createReaBrowserHost({ desktop, transport, client, sidebar, openSession: () => owner('focusPage'), settings, history, downloads,
     createExtensionTab: url => owner('extensionTab', { url }), focusSurface: () => owner('focusPage'),
     isPagePresented: () => physicalVisible,
     deliverAnnotations: args => owner('deliverAnnotations', args),
     deliverScreenshot: (_session, dataURL, title) => owner('deliverScreenshot', { dataURL, title }),
   });
+  cleanup.push(() => host.dispose(), () => lifetime.abort());
   host.service.newTab = args => owner('newTab', args);
   host.service.cloneTab = args => owner('cloneTab', args);
   host.service.detachTab = () => owner('detachTab');
@@ -158,14 +198,17 @@ async function mount() {
     sourceSnapshot = Object.fromEntries(client.getSnapshot().sessions.map(session => [session.sessionId, { webMcpCalls: session.webMcpCalls ?? [] }]));
     for (const listener of sourceListeners) listener();
   });
+  cleanup.push(() => sourceListeners.clear(), releaseSources);
   const sources = { getSnapshot: () => sourceSnapshot, subscribe(listener) { sourceListeners.add(listener); return () => sourceListeners.delete(listener); }, open: () => owner('openSources') };
   const browserSettings = createBrowserSettings(client);
+  cleanup.push(() => browserSettings.dispose());
   const uninstall = installReaServices({ browserHost: host.service, browserSettings, settings, downloads: downloads.service,
     browsingHistory: history.browsingHistory, browserAutocomplete: history.browserAutocomplete,
     clipboard: { writeText: text => navigator.clipboard.writeText(text) },
     navigation: { open: args => owner('openLink', args) },
     sources, openSettings: path => owner('openSettings', { path }), notify: (_tone, message) => Shared.WFt().danger(message),
   });
+  cleanup.push(uninstall);
   initializeRea(); initializeHiddenHost(); Initial.dBn(); Shared.yHi(); Shared.n5();
   let last;
   const publish = Initial.AW.subscribe(() => {
@@ -173,11 +216,13 @@ async function mount() {
     if (!snapshot || snapshot === last) return;
     last = snapshot; void bridge.call('publish', { event: { type: 'snapshot', snapshot } }).catch(report);
   });
+  cleanup.push(publish);
   const submit = event => {
     event.detail.onSubmitAvailability?.(true);
     if (event.detail.onSubmitStarted) event.detail.onSubmitStarted(host.service.sendAnnotations(init.sessionId, true));
   };
   window.addEventListener('codex-browser-sidebar-tweaks-submit-request', submit);
+  cleanup.push(() => window.removeEventListener('codex-browser-sidebar-tweaks-submit-request', submit));
   const root = createRoot(container, { onUncaughtError: error => { readyReject(error); void bridge.call('publish', { event: { type: 'fault', error: { message: error.message } } }).catch(report); } });
   function Surface() {
     const pages = React.useSyncExternalStore(host.pages.subscribe, host.pages.getSnapshot);
@@ -187,18 +232,15 @@ async function mount() {
       <ReaProviders portal={portal} path="/opencu-hidden-pages">{pages.map(page => <HiddenBrowserUseWebviewHost key={page.key}
         conversationId={page.conversationId} browserUseTabIdsKey={page.browserTabId} />)}</ReaProviders></>;
   }
+  cleanup.push(() => root.unmount());
   root.render(<Surface />);
   host.mountTab({ sessionId: init.sessionId, tabId: init.tabId, initialUrl: init.initialUrl, initialNavigation: init.initialNavigation, signal: lifetime.signal });
   await host.readyFor(init.sessionId, init.tabId);
-  cleanup = async () => {
-    window.removeEventListener('codex-browser-sidebar-tweaks-submit-request', submit); publish();
-    await host.dispose(); await downloads.dispose(); await history.dispose(); browserSettings.dispose(); releaseSources(); sourceListeners.clear(); client.dispose();
-    releaseVisibility(); visibleListeners.clear(); root.unmount(); disposePortal(); uninstall();
-  };
   readyResolve();
 }
 void mount().catch(error => {
   readyReject(error);
+  void disposeSurface().catch(report);
   const alert = document.createElement('pre'); alert.setAttribute('role', 'alert'); alert.textContent = error.stack || error.message; document.body.append(alert);
   void bridge.call('publish', { event: { type: 'fault', error: { message: error.message } } }).catch(report);
 });

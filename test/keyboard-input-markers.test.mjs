@@ -34,10 +34,18 @@ async function fixture(route, crypto = webcrypto) {
     const invoke=(name,args)=>context.__opencuDocument.run(name,args);
     api={expect:events=>invoke('expectInput',{events}),finish:marker=>invoke('finishInput',{...marker,dispatched:true}),read:()=>invoke('identity').userActivity?.sequence??0};
   }else{
-    const module=new SourceTextModule(await readFile(new URL('../src/client/page-annotations.mjs',import.meta.url),'utf8'),{context});
+    const entry = new URL('../src/client/page-annotations.mjs', import.meta.url);
+    const module = new SourceTextModule(await readFile(entry, 'utf8'), { context, identifier: entry.href });
     const exports={mountBrowserCommentRuntime:()=>({dispose(){},setSiteAnnotationPreview(){}}),createAnnotationControls:()=>({getTargets(){},getControls(){},dispose(){}}),
       createAnnotationRequests:()=>({subscribe(){},clear(){},dispose(){}}),observeAnnotationFeatures:()=>({recordUse(){},dispose(){}}),installSiteAnnotationApi:()=>null};
-    await module.link(async specifier=>{if(specifier==='../../extension/input-monitor.js')return new SourceTextModule(await readFile(new URL('../extension/input-monitor.js',import.meta.url),'utf8'),{context});assert.equal(specifier,'./rea-page-runtime.js');return new SyntheticModule(Object.keys(exports),function(){for(const[name,value]of Object.entries(exports))this.setExport(name,value);},{context});});
+    await module.link(async (specifier, parent) => {
+      if (specifier === './rea-page-runtime.js') return new SyntheticModule(Object.keys(exports), function () {
+        for (const [name, value] of Object.entries(exports)) this.setExport(name, value);
+      }, { context });
+      const url = new URL(specifier, parent.identifier);
+      assert.ok(url.href.startsWith(new URL('../extension/', import.meta.url).href));
+      return new SourceTextModule(await readFile(url, 'utf8'), { context, identifier: url.href });
+    });
     await module.evaluate();module.namespace.install({});
     const bridge=context.__opencuAnnotations;
     api={expect:events=>bridge.expectInput(events),expectText:text=>bridge.expectTextInput(text),finish:id=>bridge.finishInput(id,true),read:()=>{count+=bridge.drain().filter(item=>item.type==='opencu-user-activity').length;return count;}};

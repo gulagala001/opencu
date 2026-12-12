@@ -169,11 +169,6 @@ function Controls({ browser = false }) {
           ? text('managedAlwaysHelp', 'Allow browser discovery to start the managed browser even when the sidebar browser is available.')
           : text('managedHeadlessHelp', 'Off by default. Requires the browser capability and matching browser resources. When enabled, tools can use an independent browser on the machine running DSH; it does not use your current browser or provide an embedded page preview here. The setting alone does not confirm that the browser started.') });
     } else {
-      const title = intl.formatMessage({ id: 'settings.computerUse.anyApp.title', defaultMessage: 'Any App' });
-      items.push({ id: 'nativeEnabled', title, displayName: title,
-        plugin: { plugin: { id: 'nativeEnabled', name: 'nativeEnabled', installed: true, enabled: state.config.nativeEnabled }, settingsPath: '/settings/computer-use/applications' },
-        icon: <img alt="" className="h-full w-full object-contain" src={computerIcon} />, showIconBorder: false,
-        description: state.warnings.find(warning => warning.backend === 'native')?.message || intl.formatMessage({ id: 'settings.computerUse.anyApp.description', defaultMessage: 'Let ChatGPT control apps on your computer' }) });
       const connected = state.connections.length > 0;
       items.push({ kind: 'app', id: 'extensionEnabled', title: text('extensions', 'Chrome / Edge connection'), icon: browserIcon('chrome'),
         description: <ConnectionStatus connected={connected} />,

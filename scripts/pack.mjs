@@ -21,4 +21,7 @@ if (!checked) {
 const pack = spawnSync(npm, ['pack', '--json', '--ignore-scripts', ...args], {cwd, encoding: 'utf8'});
 if (pack.stderr) process.stderr.write(pack.stderr);
 if (pack.status !== 0) process.exit(pack.status ?? 1);
-for (const item of JSON.parse(pack.stdout)) await nativePackageModes(resolve(cwd, destination, item.filename));
+const report = JSON.parse(pack.stdout);
+const packages = typeof report?.filename === 'string' ? [report] : Object.values(report ?? {});
+if (!packages.length || packages.some(item => typeof item?.filename !== 'string' || !/^[^/\\]+\.tgz$/.test(item.filename))) throw Error('Invalid npm pack report');
+for (const item of packages) await nativePackageModes(resolve(cwd, destination, item.filename));
