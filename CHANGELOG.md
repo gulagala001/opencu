@@ -1,3 +1,29 @@
+# OpenCU 2.4.7 · DSH 0.3.0-rc.1
+
+[中文](#zh-247) · [English](#en-247)
+
+<a id="zh-247"></a>
+
+## 中文
+
+- 优化浏览器历史、下载状态和批注。桌面授权由 DSH 管理，OMD 用户无需重复安装。
+- 适配 DSH 0.3.0 RC1。旧版 0.2.2 请使用对应的历史发行包。
+
+<a id="en-247"></a>
+
+## English
+
+- Improved browser history, download tracking and annotation. DSH owns desktop permissions. OMD users do not need a second copy.
+- Targets DSH 0.3.0 RC1. For DSH 0.2.2, use the corresponding earlier release.
+
+## 安装 / Installation
+
+DSH **0.3.0-rc.1** · Node.js **^24.22.3 || >=26.13.1**
+
+[固定安装包 / Install package](https://github.com/gulagala001/opencu/releases/download/v2.4.7-dsh.0.3.0-rc.1/opencu-2.4.7-dsh.0.3.0-rc.1.tgz) · [SHA256SUMS](https://github.com/gulagala001/opencu/releases/download/v2.4.7-dsh.0.3.0-rc.1/SHA256SUMS)
+
+---
+
 # OpenCU 2.4.6 · DSH 0.2.2-rc.3
 
 [中文](#zh-246) · [English](#en-246)

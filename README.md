@@ -2,7 +2,7 @@
 
 <h1 align="center">OpenCU</h1>
 
-> **本地开发版支持 DSH 0.3.0 Alpha 1。** 先在 **插件 → 更多** 开启 DSH 的 **自动电脑操作**，再启用 OpenCU。桌面操作和授权由 DSH 管理。OMD 已内置浏览器增强，无需重复安装。下方发布链接和版本要求对应此前的公开版本。
+> **[DSH 0.3.0 RC1 · 2.4.7](https://github.com/gulagala001/opencu/releases/latest)** · 请下载 RC1 的 .tgz 包。下方旧版安装链接供 DSH 0.2.2 使用。 先在 **插件 → 更多** 开启 DSH 的 **自动电脑操作**，再启用 OpenCU。桌面操作和授权由 DSH 管理。OMD 已内置浏览器增强，无需重复安装。
 
 <p align="center"><strong>让 AI 替你操作浏览器和电脑上的应用，过程你看得见，也随时能插手。</strong><br>DeepSeek Harness 插件</p>
 

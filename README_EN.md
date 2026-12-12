@@ -2,7 +2,7 @@
 
 <h1 align="center">OpenCU</h1>
 
-> **The local development build targets DSH 0.3.0 Alpha 1.** Enable DSH Computer Use before enabling OpenCU. DSH owns desktop access and permissions. OMD already includes the browser enhancement. The release links and requirements below describe the previous public build.
+> **[DSH 0.3.0 RC1 · 2.4.7](https://github.com/gulagala001/opencu/releases/latest)** · Use the RC1 .tgz asset. The installation links below are for DSH 0.2.2. Enable DSH Computer Use before enabling OpenCU. DSH owns desktop access and permissions. OMD already includes the browser enhancement.
 
 <p align="center"><strong>Let the AI operate your browser and desktop apps while you watch and step in whenever you like.</strong><br>A DeepSeek Harness plugin</p>
 
