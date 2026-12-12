@@ -2,16 +2,16 @@
 
 <h1 align="center">OpenCU</h1>
 
-> **[DSH 0.3.0 RC1 · 2.4.7](https://github.com/gulagala001/opencu/releases/latest)** · Use the RC1 .tgz asset. The installation links below are for DSH 0.2.2. Enable DSH Computer Use before enabling OpenCU. DSH owns desktop access and permissions. OMD already includes the browser enhancement.
+> **[DSH 0.3.0 RC1 · 2.4.7](https://github.com/gulagala001/opencu/releases/latest)** · For earlier DSH versions, use a [matching release](https://github.com/gulagala001/opencu/releases). Enable DSH Computer Use before enabling OpenCU. DSH owns desktop access and permissions. OMD already includes the browser enhancement.
 
 <p align="center"><strong>Let the AI operate your browser and desktop apps while you watch and step in whenever you like.</strong><br>A DeepSeek Harness plugin</p>
 
 <p align="center"><a href="README.md">简体中文</a> · <strong>English</strong></p>
 
 <p align="center">
-  <a href="https://github.com/gulagala001/opencu/releases/tag/v2.4.6-dsh.0.2.2-rc.3"><img alt="OpenCU 2.4.6" src="https://img.shields.io/badge/release-2.4.6-0969da?style=flat-square"></a>
+  <a href="https://github.com/gulagala001/opencu/releases/tag/v2.4.7-dsh.0.3.0-rc.1"><img alt="OpenCU 2.4.7" src="https://img.shields.io/badge/release-2.4.7-0969da?style=flat-square"></a>
   <a href="https://github.com/gulagala001/opencu/releases"><img alt="GitHub total downloads" src="https://img.shields.io/github/downloads/gulagala001/opencu/total?style=flat-square&amp;label=GitHub%20total%20downloads&amp;color=0969da"></a>
-  <a href="#readme-install"><img alt="DSH 0.2.2-rc.3" src="https://img.shields.io/badge/DSH-0.2.2--rc.3-0969da?style=flat-square"></a>
+  <a href="#readme-install"><img alt="DSH 0.3.0-rc.1" src="https://img.shields.io/badge/DSH-0.3.0--rc.1-0969da?style=flat-square"></a>
   <a href="https://github.com/gulagala001/opencu/stargazers"><img alt="GitHub Stars" src="https://img.shields.io/github/stars/gulagala001/opencu?style=flat-square&amp;color=0969da"></a>
 </p>
 
@@ -24,19 +24,18 @@
 
 ## Quick start
 
-**Requires:** DSH **0.2.2-rc.3 or rc.5** and Node.js **24.9.0+**. If you already use OMD, skip this: OMD includes OpenCU.
+**Requires:** DSH **0.3.0-rc.1** and Node.js **24.22.3 (24.x) / ≥26.13.1**. If you already use OMD, skip this: OMD includes OpenCU.
 
 ### 1. Install
 
 In DSH, open **Plugins → Add plugin** and paste:
 
-For **rc.5**, copy the [rc.5 package URL](https://github.com/gulagala001/opencu/releases/download/v2.4.6-dsh.0.2.2-rc.5/opencu-2.4.6-dsh.0.2.2-rc.5.tgz) ([rc.5 checksums](https://github.com/gulagala001/opencu/releases/download/v2.4.6-dsh.0.2.2-rc.5/SHA256SUMS)). For **rc.3**, use the URL below.
 
 ```text
-https://github.com/gulagala001/opencu/releases/download/v2.4.6-dsh.0.2.2-rc.3/opencu-2.4.6-dsh.0.2.2-rc.3.tgz
+https://github.com/gulagala001/opencu/releases/download/v2.4.7-dsh.0.3.0-rc.1/opencu-2.4.7-dsh.0.3.0-rc.1.tgz
 ```
 
-When your current task finishes, fully restart DSH when prompted. Your settings and conversations stay as they were. For command-line installs, upgrades and removal, see the [installation guide](docs/install_EN.md). Checksums: [rc.3 SHA256SUMS](https://github.com/gulagala001/opencu/releases/download/v2.4.6-dsh.0.2.2-rc.3/SHA256SUMS).
+When your current task finishes, fully restart DSH when prompted. Your settings and conversations stay as they were. For command-line installs, upgrades and removal, see the [installation guide](docs/install_EN.md). Checksums: [SHA256SUMS](https://github.com/gulagala001/opencu/releases/download/v2.4.7-dsh.0.3.0-rc.1/SHA256SUMS).
 
 ### 2. Try it
 
