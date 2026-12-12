@@ -1,10 +1,10 @@
 {
   "name": "opencu",
-  "version": "2.4.7-dsh.0.2.2-rc.3",
+  "version": "2.4.7-dsh.0.3.0-rc.1",
   "description": "Browser tools, live previews, downloads and annotations for DSH Computer Use.",
   "type": "module",
   "engines": {
-    "node": ">=24.9.0",
+    "node": "^24.22.3 || >=26.13.1",
     "dsh": "*"
   },
   "exports": {
@@ -92,15 +92,15 @@
     "@babel/generator": "7.29.7"
   },
   "peerDependencies": {
-    "@deepseek-ai/cordis": "4.1.0 || 4.2.0-alpha.4",
-    "@deepseek-ai/dsh-tools": "0.2.2-rc.3 || 0.3.0-alpha.1",
-    "@deepseek-ai/dsh-attachment": "0.2.2-rc.3 || 0.3.0-alpha.1",
-    "@deepseek-ai/dsh-scope": "0.2.2-rc.3 || 0.3.0-alpha.1",
-    "@deepseek-ai/schemastery": "3.19.0 || 3.20.0-alpha.4"
+    "@deepseek-ai/cordis": "4.2.0",
+    "@deepseek-ai/dsh-tools": "0.3.0-rc.1",
+    "@deepseek-ai/dsh-attachment": "0.3.0-rc.1",
+    "@deepseek-ai/dsh-scope": "0.3.0-rc.1",
+    "@deepseek-ai/schemastery": "3.20.0"
   },
   "opencu": {
-    "host": "0.2.2-rc.3",
-    "sourceCommit": "38a6a5c965aa99ab525161efb7cc5cf1fe62fced",
+    "host": "0.3.0-rc.1",
+    "sourceCommit": "bb6cdc38265d7e445b9ae6e18ff025cc918a9b87",
     "adapterRevision": 2
   },
   "repository": {
